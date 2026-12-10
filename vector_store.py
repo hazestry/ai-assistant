@@ -1,12 +1,13 @@
 import faiss
 import numpy as np
 from embeddings import load_model, create_embeddings
+from data_loader import load_chunks, prepare_texts
 
 
-# Создание векторного хранилища
+# Создание векторного индекса FAISS
 def create_index(embeddings):
 
-    # Преобразуем векторы в формат float32 для FAISS
+    # Преобразуем векторы в необходимый формат
     embeddings = np.array(embeddings, dtype="float32")
 
     # Определяем размерность векторов
@@ -15,7 +16,7 @@ def create_index(embeddings):
     # Создаем индекс для поиска по скалярному произведению
     index = faiss.IndexFlatIP(dimension)
 
-    # Добавляем векторы в хранилище
+    # Добавляем все векторы в индекс
     index.add(embeddings)
 
     return index
@@ -24,24 +25,17 @@ def create_index(embeddings):
 # Проверка работы векторного хранилища
 if __name__ == "__main__":
 
-    # Загружаем модель эмбеддингов
+    # Загружаем модель и базу знаний
     model = load_model()
+    chunks = load_chunks()
+    texts = prepare_texts(chunks)
 
-    # Пробные тексты по тематике университета
-    texts = [
-        "Государственная академическая стипендия",
-        "Оформление производственной практики",
-        "Получение материальной помощи",
-        "Трудоустройство студентов и выпускников"
-    ]
-
-    # Преобразуем тексты в векторы
+    # Преобразуем чанки в эмбеддинги
     embeddings = create_embeddings(model, texts)
 
-    # Создаем векторное хранилище
+    # Создаем индекс FAISS
     index = create_index(embeddings)
 
-    # Проверяем результат
     print("Векторное хранилище успешно создано!")
     print("Размерность векторов:", index.d)
-    print("Количество векторов в хранилище:", index.ntotal)
+    print("Количество векторов:", index.ntotal)
