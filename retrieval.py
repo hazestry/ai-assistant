@@ -1,5 +1,5 @@
 from embeddings import load_model, create_embeddings
-from vector_store import create_index, save_index, load_index, INDEX_PATH
+from vector_store import create_index, save_index, load_index, is_index_valid
 from data_loader import load_chunks, prepare_texts
 
 
@@ -37,19 +37,21 @@ if __name__ == "__main__":
     model = load_model()
     chunks = load_chunks()
 
-    # Проверяем наличие сохраненного индекса
-    if INDEX_PATH.exists():
+    # Проверяем актуальность сохраненного индекса
+    if is_index_valid():
 
-        # Загружаем готовый индекс с диска
         index = load_index()
-        print("Сохраненный индекс загружен!")
+        print("Актуальный индекс загружен!")
 
     else:
 
-        # Если индекса нет, создаем и сохраняем его
+        # Пересоздаем индекс, если база знаний изменилась
+        print("Индекс отсутствует или устарел. Создаем новый...")
+
         embeddings = create_embeddings(model, prepare_texts(chunks))
         index = create_index(embeddings)
         save_index(index)
+
         print("Новый индекс создан и сохранен!")
 
     print("\nПоисковый модуль готов к работе!")
