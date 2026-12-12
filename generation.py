@@ -226,6 +226,7 @@ def generate_answer(question, retrieved_chunks):
    если дата актуальности не подтверждена источником.
 10. Не показывай пользователю внутренние рассуждения.
 
+
 Если ответа нет, используй формулировку:
 «В найденных материалах нет достаточной информации,
 чтобы надёжно ответить на этот вопрос».
@@ -255,26 +256,29 @@ def generate_answer(question, retrieved_chunks):
         "нет достаточной информации"
     ]
 
+    out_of_scope_markers = [
+    "не относится к справочной информации",
+    "не могу решать контрольные задачи",
+    "не выполняю учебные работы",
+    "не входит в мои задачи"
+]
+
     is_refusal = any(
         marker in lowered
-        for marker in refusal_markers
+        for marker in refusal_markers + out_of_scope_markers
     )
 
-    status = (
-        "insufficient_context"
-        if is_refusal
-        else "answered"
-    )
-
-    # Источники добавляются только из реально переданных чанков.
-    # Модель не должна самостоятельно придумывать ссылки.
-    if status == "answered":
-        answer += format_sources(sources)
+    if is_refusal:
+        return {
+            "answer": INSUFFICIENT_ANSWER,
+            "sources": [],
+            "status": "insufficient_context"
+        }
 
     return {
-        "answer": answer,
+        "answer": answer + format_sources(sources),
         "sources": sources,
-        "status": status
+        "status": "answered"
     }
 
 

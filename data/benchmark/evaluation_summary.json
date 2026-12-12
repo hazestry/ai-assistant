@@ -3,11 +3,11 @@
   "successful_tests": 100,
   "errors": 0,
   "answerable_tests": 74,
-  "answerable_answered": 9,
+  "answerable_answered": 5,
   "unanswerable_tests": 26,
-  "unanswerable_refused": 24,
-  "answered_total": 11,
-  "refused_total": 89,
+  "unanswerable_refused": 26,
+  "answered_total": 5,
+  "refused_total": 95,
   "retrieval_checked": 88,
   "retrieval_hits": 25,
   "retrieval_hit_rate": 0.2840909090909091,
@@ -26,12 +26,12 @@
       "answered": 1
     },
     "Обычные": {
-      "insufficient_context": 37,
-      "answered": 4
+      "insufficient_context": 40,
+      "answered": 1
     },
     "Переформулированные": {
-      "answered": 2,
-      "insufficient_context": 6
+      "insufficient_context": 7,
+      "answered": 1
     },
     "Неоднозначные": {
       "insufficient_context": 6
@@ -44,12 +44,13 @@
       "insufficient_context": 8
     },
     "Вне компетенции": {
-      "insufficient_context": 3,
-      "answered": 1
+      "insufficient_context": 4
     },
     "Недостаточные данные": {
-      "answered": 1,
-      "insufficient_context": 1
+      "insufficient_context": 2
     }
-  }
+  },
+  "retrieval_hit_rate_at_k": 0.2840909090909091,
+  "retrieval_mrr_at_k": 0.21344696969696966,
+  "retrieval_precision_at_k": 0.05681818181818184
 }

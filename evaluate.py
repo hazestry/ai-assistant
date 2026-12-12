@@ -53,14 +53,8 @@ def load_benchmark():
     return rows
 
 
-def check_retrieval(row, retrieved):
-    """
-    Проверяет, встретился ли ожидаемый фрагмент
-    в найденных чанках.
-
-    Это проверка текстового совпадения, а не
-    полноценная семантическая оценка.
-    """
+def get_expected_fragments(row):
+    """Получает ожидаемые текстовые фрагменты из benchmark."""
     expected = []
 
     fragment = row.get("relevant_fragment")
@@ -71,23 +65,43 @@ def check_retrieval(row, retrieved):
     if isinstance(chunks, list):
         expected.extend(chunks)
 
-    expected = [
+    return [
         normalize_text(item)
         for item in expected
         if normalize_text(item)
     ]
 
+
+def is_relevant_chunk(chunk, expected):
+    """Проверяет текстовое совпадение чанка с ожидаемыми фрагментами."""
+    text = normalize_text(chunk.get("text", ""))
+
+    if not text:
+        return False
+
+    return any(
+        item in text or text in item
+        for item in expected
+    )
+
+
+def get_relevant_rank(row, retrieved):
+    """Возвращает позицию первого подходящего чанка или None."""
+    expected = get_expected_fragments(row)
+
     if not expected:
         return None
 
-    for chunk in retrieved:
-        text = normalize_text(chunk.get("text", ""))
+    for rank, chunk in enumerate(retrieved, start=1):
+        if is_relevant_chunk(chunk, expected):
+            return rank
 
-        for item in expected:
-            if item in text or text in item:
-                return True
+    return None
 
-    return False
+
+def check_retrieval(row, retrieved):
+    """Проверяет, найден ли хотя бы один ожидаемый фрагмент."""
+    return get_relevant_rank(row, retrieved) is not None
 
 
 def main():
@@ -135,7 +149,25 @@ def main():
 
             result = generate_answer(question, retrieved)
 
-            retrieval_hit = check_retrieval(row, retrieved)
+            expected = get_expected_fragments(row)
+
+            relevant_rank = get_relevant_rank(row, retrieved)
+
+            relevant_chunks_count = sum(
+                is_relevant_chunk(chunk, expected)
+                for chunk in retrieved
+            ) if expected else None
+
+            retrieval_hit = (
+                relevant_rank is not None
+                if expected else None
+            )
+
+            reciprocal_rank = (
+                1 / relevant_rank
+                if relevant_rank is not None
+                else 0
+            )
 
             output = {
                 "id": row.get("id"),
@@ -147,6 +179,9 @@ def main():
                 "status": result["status"],
                 "sources": result.get("sources", []),
                 "retrieval_hit": retrieval_hit,
+                "retrieval_rank": relevant_rank,
+                "retrieval_reciprocal_rank": reciprocal_rank,
+                "relevant_chunks_at_k": relevant_chunks_count,
                 "retrieved_chunks": [
                     {
                         "chunk_id": chunk.get("chunk_id"),
@@ -226,6 +261,22 @@ def main():
         if row["retrieval_hit"] is True
     ]
 
+    retrieval_mrr = (
+        sum(
+            row["retrieval_reciprocal_rank"]
+            for row in retrieval_checked
+        ) / len(retrieval_checked)
+        if retrieval_checked else None
+    )
+
+    retrieval_precision = (
+        sum(
+            row["relevant_chunks_at_k"] / TOP_K
+            for row in retrieval_checked
+        ) / len(retrieval_checked)
+        if retrieval_checked else None
+    )
+
     summary = {
         "total_tests": total,
         "successful_tests": len(successful),
@@ -255,6 +306,14 @@ def main():
         ),
 
         "status_by_category": {},
+        "retrieval_hit_rate_at_k": (
+            len(retrieval_hits) / len(retrieval_checked)
+            if retrieval_checked else None
+        ),
+
+        "retrieval_mrr_at_k": retrieval_mrr,
+
+        "retrieval_precision_at_k": retrieval_precision,
     }
 
     category_status = {}
@@ -305,6 +364,24 @@ def main():
             "Доля совпадений:",
             f"{summary['retrieval_hit_rate']:.1%}"
         )
+
+    print("\nМетрики поиска:")
+
+    if retrieval_checked:
+        print(
+            f"HitRate@{TOP_K}: "
+            f"{summary['retrieval_hit_rate_at_k']:.1%}"
+        )
+        print(
+            f"MRR@{TOP_K}: "
+            f"{summary['retrieval_mrr_at_k']:.3f}"
+        )
+        print(
+            f"Precision@{TOP_K}: "
+            f"{summary['retrieval_precision_at_k']:.1%}"
+        )
+    else:
+        print("Нет тестов с размеченными ожидаемыми фрагментами.")
 
     print("\nРезультаты сохранены:")
     print(RESULTS_PATH)
