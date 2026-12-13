@@ -1,0 +1,8 @@
+.env
+.venv/
+__pycache__/
+*.pyc
+.vscode/
+.pytest_cache/
+# Сгенерированный векторный индекс FAISS
+data/vector_index/

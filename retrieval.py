@@ -1,5 +1,5 @@
 from embeddings import load_model, create_embeddings
-from vector_store import create_index
+from vector_store import create_index, save_index, load_index
 from data_loader import load_chunks, prepare_texts
 
 
@@ -29,6 +29,33 @@ def search(query, model, index, chunks, top_k=5):
 
     return results
 
+def initialize_retrieval():
+    """Загружает модель, базу знаний и векторный индекс."""
+    model = load_model()
+    chunks = load_chunks()
+
+    try:
+        index = load_index()
+
+        if index.ntotal != len(chunks):
+            raise ValueError("Размер индекса не совпадает с базой знаний")
+
+        print("Сохраненный индекс загружен!")
+
+    except (RuntimeError, ValueError, OSError):
+        print("Создаем новый векторный индекс...")
+
+        embeddings = create_embeddings(
+            model,
+            prepare_texts(chunks)
+        )
+
+        index = create_index(embeddings)
+        save_index(index)
+
+        print("Новый индекс создан и сохранен!")
+
+    return model, index, chunks
 
 # Проверка работы семантического поиска
 if __name__ == "__main__":

@@ -270,13 +270,15 @@ def generate_answer(question, retrieved_chunks):
 
     if is_refusal:
         return {
-            "answer": INSUFFICIENT_ANSWER,
-            "sources": [],
+            "answer": answer,
+            "raw_answer": answer,
+            "sources": sources,
             "status": "insufficient_context"
         }
 
     return {
         "answer": answer + format_sources(sources),
+        "raw_answer": result.get("raw_answer"),
         "sources": sources,
         "status": "answered"
     }
