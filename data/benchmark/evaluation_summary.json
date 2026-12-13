@@ -3,54 +3,54 @@
   "successful_tests": 100,
   "errors": 0,
   "answerable_tests": 74,
-  "answerable_answered": 5,
+  "answerable_answered": 74,
   "unanswerable_tests": 26,
-  "unanswerable_refused": 26,
-  "answered_total": 5,
-  "refused_total": 95,
-  "retrieval_checked": 88,
-  "retrieval_hits": 25,
-  "retrieval_hit_rate": 0.2840909090909091,
+  "unanswerable_refused": 6,
+  "answered_total": 94,
+  "refused_total": 6,
+  "top_k": 5,
+  "retrieval_checked": 91,
+  "retrieval_recall_at_k": 0.6101909994767137,
+  "retrieval_precision_at_k": 0.15164835164835153,
+  "retrieval_mrr_at_k": 0.4992673992673993,
+  "retrieval_hit_rate_at_k": 0.6813186813186813,
   "status_by_category": {
-    "unanswerable_no_info": {
-      "insufficient_context": 2
-    },
-    "out_of_scope": {
-      "insufficient_context": 2
-    },
-    "insufficient_data": {
-      "insufficient_context": 2
-    },
-    "answerable": {
-      "insufficient_context": 18,
-      "answered": 1
-    },
     "Обычные": {
-      "insufficient_context": 40,
-      "answered": 1
+      "answered": 41
     },
     "Переформулированные": {
-      "insufficient_context": 7,
-      "answered": 1
+      "answered": 8
     },
     "Неоднозначные": {
-      "insufficient_context": 6
+      "answered": 4,
+      "insufficient_context": 2
     },
     "Сложные": {
-      "answered": 2,
-      "insufficient_context": 4
+      "answered": 6
     },
     "Без ответа в базе": {
-      "insufficient_context": 8
+      "insufficient_context": 2,
+      "answered": 6
     },
     "Вне компетенции": {
-      "insufficient_context": 4
+      "answered": 4
     },
     "Недостаточные данные": {
-      "insufficient_context": 2
+      "insufficient_context": 1,
+      "answered": 1
+    },
+    "unanswerable_no_info": {
+      "answered": 2
+    },
+    "out_of_scope": {
+      "answered": 1,
+      "insufficient_context": 1
+    },
+    "insufficient_data": {
+      "answered": 2
+    },
+    "answerable": {
+      "answered": 19
     }
-  },
-  "retrieval_hit_rate_at_k": 0.2840909090909091,
-  "retrieval_mrr_at_k": 0.21344696969696966,
-  "retrieval_precision_at_k": 0.05681818181818184
+  }
 }
