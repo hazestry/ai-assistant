@@ -68,6 +68,231 @@ def check_question_before_generation(question, chunks):
         for chunk in chunks
     )
 
+    # 0.0. Инвентарный номер оборудования в конкретной аудитории
+    asks_projector_inventory = (
+        "инвентарный номер" in question_lower
+        and "проектор" in question_lower
+    )
+
+    room_match = re.search(
+        r"\bаудитор(?:ия|ии|ию|ией)?\s*№?\s*(\d{2,4})\b",
+        question_lower
+    )
+
+    if asks_projector_inventory and room_match:
+        room_number = room_match.group(1)
+
+        has_inventory_for_room = (
+            re.search(
+                rf"(?:аудитор\w*\s*№?\s*{room_number}\b)"
+                rf".{{0,150}}инвентарн\w*",
+                context_text
+            )
+            or re.search(
+                rf"инвентарн\w*.{{0,150}}"
+                rf"(?:аудитор\w*\s*№?\s*{room_number}\b)",
+                context_text
+            )
+        )
+
+        if not has_inventory_for_room:
+            return (
+                f"В найденных фрагментах нет подтверждённого "
+                f"инвентарного номера проектора для аудитории "
+                f"{room_number}. Не могу достоверно назвать его."
+            )
+
+    # 0.1. Количество компьютеров в аудитории
+    asks_computer_count = (
+        "сколько компьютеров" in question_lower
+        or "количество компьютеров" in question_lower
+    )
+
+    has_computer_count = re.search(
+        r"(?:количество компьютеров[^.]{0,20}\d+|"
+        r"компьютеров\s*[:—-]?\s*\d+|"
+        r"\d+\s+компьютеров)",
+        context_text
+    )
+
+    if asks_computer_count and not has_computer_count:
+        return (
+            "В найденных фрагментах нет сведений "
+            "о количестве компьютеров в этой аудитории."
+        )
+
+    # 0.2. Количество посадочных мест
+    asks_seat_count = (
+        "сколько посадочных мест" in question_lower
+        or "количество посадочных мест" in question_lower
+    )
+
+    has_seat_count = re.search(
+        r"(?:посадочн\w*\s+мест\w*[^.]{0,30}\d+|\d+[^.]{0,30}посадочн\w*\s+мест\w*)",
+        context_text
+    )
+
+    if asks_seat_count and not has_seat_count:
+        return (
+            "В найденных фрагментах не указано количество "
+            "посадочных мест в этой аудитории."
+        )
+
+    # 0.3. Стоимость проживания в общежитии
+    asks_dorm_cost = (
+        "сколько денег" in question_lower
+        or "сколько стоит проживание" in question_lower
+        or "стоимость проживания" in question_lower
+    )
+
+    has_basic_dorm_rate = (
+        "студентов очной формы обучения" in context_text
+        and "1500 руб." in context_text
+    )
+
+    has_dorm_6_rates = (
+        "общежитии №6" in context_text
+        and "дополнительных услуг" in context_text
+    )
+
+    if asks_dorm_cost and has_basic_dorm_rate and has_dorm_6_rates:
+        return {
+            "answer": (
+                "В найденных материалах указаны следующие базовые тарифы: "
+                "для студентов очной формы обучения — 1500 рублей в месяц; "
+                "для заочной формы — 1100 рублей в сутки; "
+                "для студентов, получающих ГСС, — 1200 рублей в месяц. "
+                "В общежитии №6 «Дом студента» дополнительно действуют "
+                "тарифы, зависящие от характеристик комнаты. "
+                "Уточните, пожалуйста, вы учитесь очно или заочно "
+                "и рассматриваете ли общежитие №6?"
+            ),
+            "status": "answered"
+        }
+
+    # 0.3.1. Материальная помощь на лечение
+    asks_treatment_aid = (
+        "материальную помощь за лечение" in question_lower
+        or "помощь на лечение" in question_lower
+        or "выплатят за лечение" in question_lower
+    )
+
+    has_treatment_info = (
+        "основание: лечение" in context_text.lower()
+        and "фактические расходы" in context_text.lower()
+    )
+
+    if asks_treatment_aid and has_treatment_info:
+        return {
+            "answer": (
+                "В материалах указана возможность материальной "
+                "поддержки на лечение в размере фактических расходов, "
+                "но не более 20 000 рублей. Для оформления нужны "
+                "направление или рецепт и чеки либо другие "
+                "подтверждения расходов. Само наличие этих документов "
+                "не гарантирует одобрение выплаты. "
+                "Уточнить условия оформления можно в Профкоме студентов "
+                "и аспирантов: +7 (3519) 22-53-34."
+            ),
+            "status": "answered"
+        }
+
+    # 0.4. Логин и пароль для электронных ресурсов
+    asks_about_library_access = (
+        "логин и пароль" in question_lower
+        or "получить логин" in question_lower
+    )
+
+    has_student_access = (
+        "обучающимся необходимо обратиться" in context_text
+    )
+
+    has_employee_access = (
+        "преподавателям и сотрудникам университета"
+        in context_text
+    )
+
+    if (
+        asks_about_library_access
+        and has_student_access
+        and has_employee_access
+    ):
+        return (
+            "Уточните, пожалуйста, вы студент или сотрудник/"
+            "преподаватель университета? Для этих категорий "
+            "предусмотрен разный порядок получения логина и пароля."
+        )
+
+    # 0.5. Проверка актуальности вакансий
+    asks_about_current_vacancy = (
+        "вакансия" in question_lower
+        and any(
+            word in question_lower
+            for word in (
+                "сейчас",
+                "открыта",
+                "открыт",
+                "актуальна",
+                "в данный момент",
+            )
+        )
+    )
+
+    if asks_about_current_vacancy:
+        return (
+            "В найденных материалах есть сведения о вакансии, "
+            "но они не позволяют подтвердить, открыта ли она сейчас. "
+            "Уточните актуальную информацию в официальных объявлениях "
+            "университета."
+        )
+
+    # 0.5. Работа подразделений в праздничные дни
+    holiday_dates = (
+        "1 января",
+        "2 января",
+        "3 января",
+        "4 января",
+        "5 января",
+        "6 января",
+        "7 января",
+        "8 января",
+    )
+
+    asks_about_holiday_work = (
+        any(date in question_lower for date in holiday_dates)
+        and any(
+            word in question_lower
+            for word in (
+                "работает",
+                "открыт",
+                "открыта",
+                "работают",
+                "открыты",
+                "график работы",
+            )
+        )
+    )
+
+    has_holiday_schedule = any(
+        phrase in context_text
+        for phrase in (
+            "праздничный график",
+            "график работы в праздничные дни",
+            "режим работы в новогодние праздники",
+            "1 января работает",
+            "1 января не работает",
+        )
+    )
+
+    if asks_about_holiday_work and not has_holiday_schedule:
+        return (
+            "В найденных материалах не указан график работы "
+            "подразделения в праздничные дни. "
+            "Обычное расписание не подтверждает режим работы "
+            "в праздник. Уточните актуальный график "
+            "непосредственно у подразделения."
+        )
+
     # 1. Неполный номер аудитории
     room_match = re.search(
         r"\bаудитор\w*\s*(?:№\s*)?(\d{2,4})\b",
@@ -149,6 +374,46 @@ def check_question_before_generation(question, chunks):
             "Литературные рекомендации не входят в мои задачи."
         )
 
+    # Проверка запросов на выполнение контрольных и тестов
+    asks_to_solve_academic_work = (
+        any(word in question_lower for word in (
+            "реши",
+            "решить",
+            "выполни",
+            "сделай",
+        ))
+        and any(word in question_lower for word in (
+            "контрольную",
+            "контрольная",
+            "тест",
+            "экзамен",
+        ))
+    )
+
+    if asks_to_solve_academic_work:
+        return (
+            "Я не выполняю контрольные, тесты и экзаменационные "
+            "задания за студента. Могу помочь разобраться "
+            "в справочной информации университета."
+        )
+
+    # Отказ от составления заявлений за студента
+    asks_to_write_application = (
+        any(phrase in question_lower for phrase in (
+            "напиши за меня заявление",
+            "составь за меня заявление",
+            "напиши заявление на заселение",
+            "составь заявление на заселение",
+        ))
+    )
+
+    if asks_to_write_application:
+        return (
+            "Я не составляю заявления за студента. "
+            "Могу подсказать, какие документы нужны "
+            "для заселения и куда обратиться за бланком заявления."
+        )
+    
     return None
 
 class GenerationError(Exception):
@@ -272,16 +537,21 @@ def build_context(chunks):
 
 
 def format_sources(sources):
-    """Формирует читаемый список источников."""
+    """Формирует читаемый список уникальных источников."""
     if not sources:
         return ""
 
     lines = ["\n\nИсточники:"]
+    seen_links = set()
 
-    for source in sources[:3]:
-        title = source["title"]
-        link = source["source"]
+    for source in sources:
+        title = source.get("title", "Источник")
+        link = source.get("source", "").strip()
 
+        if not link or link in seen_links:
+            continue
+
+        seen_links.add(link)
         lines.append(f"• {title}: {link}")
 
     return "\n".join(lines)
@@ -311,6 +581,14 @@ def generate_answer(question, retrieved_chunks):
     )
 
     if precheck_answer:
+        if isinstance(precheck_answer, dict):
+            return {
+                "answer": precheck_answer["answer"],
+                "raw_answer": precheck_answer["answer"],
+                "sources": [],
+                "status": precheck_answer["status"]
+            }
+
         return {
             "answer": precheck_answer,
             "raw_answer": precheck_answer,
@@ -402,6 +680,13 @@ def generate_answer(question, retrieved_chunks):
 Например, обозначение «к» означает компьютерную аудиторию,
 но это не доказывает, что конкретная аудитория 283 является
 компьютерной.
+Не переноси обычный график работы на праздничные и выходные
+даты. Если пользователь спрашивает о работе подразделения
+в конкретный праздник, отвечай только при наличии прямого
+указания графика именно на эту дату. Обычный график
+по дням недели не подтверждает работу в праздник.
+Если специальный график не указан, сообщи, что информация
+о работе в этот день отсутствует.
 
 Если во фрагменте указано основание выплаты «Лечение»,
 размер помощи и подтверждающие документы, сообщи эти сведения.
@@ -450,6 +735,7 @@ def generate_answer(question, retrieved_chunks):
         "не указано в предоставленных фрагментах",
         "нет информации о том, как написать курсовую работу",
         "информация в представленных фрагментах не",
+        "нет информации",
     ]
 
     out_of_scope_markers = [

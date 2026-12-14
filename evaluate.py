@@ -309,7 +309,8 @@ def main():
                     "chunk_id": chunk.get("chunk_id"),
                     "title": chunk.get("title"),
                     "score": chunk.get("score"),
-                    "text": chunk.get("text")
+                    "text": chunk.get("text"),
+                    "source": chunk.get("source")
                 }
                 for chunk in retrieved
             ],

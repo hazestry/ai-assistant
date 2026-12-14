@@ -3,11 +3,11 @@
   "successful_tests": 100,
   "errors": 0,
   "answerable_tests": 74,
-  "answerable_answered": 74,
+  "answerable_answered": 68,
   "unanswerable_tests": 26,
-  "unanswerable_refused": 6,
-  "answered_total": 94,
-  "refused_total": 6,
+  "unanswerable_refused": 20,
+  "answered_total": 74,
+  "refused_total": 26,
   "top_k": 5,
   "retrieval_checked": 91,
   "retrieval_recall_at_k": 0.6101909994767137,
@@ -16,41 +16,45 @@
   "retrieval_hit_rate_at_k": 0.6813186813186813,
   "status_by_category": {
     "Обычные": {
-      "answered": 41
+      "answered": 38,
+      "insufficient_context": 3
     },
     "Переформулированные": {
-      "answered": 8
+      "answered": 7,
+      "insufficient_context": 1
     },
     "Неоднозначные": {
-      "answered": 4,
-      "insufficient_context": 2
+      "insufficient_context": 6
     },
     "Сложные": {
       "answered": 6
     },
     "Без ответа в базе": {
-      "insufficient_context": 2,
-      "answered": 6
+      "insufficient_context": 6,
+      "answered": 2
     },
     "Вне компетенции": {
-      "answered": 4
+      "insufficient_context": 3,
+      "answered": 1
     },
     "Недостаточные данные": {
       "insufficient_context": 1,
       "answered": 1
     },
     "unanswerable_no_info": {
-      "answered": 2
+      "insufficient_context": 1,
+      "answered": 1
     },
     "out_of_scope": {
+      "insufficient_context": 2
+    },
+    "insufficient_data": {
       "answered": 1,
       "insufficient_context": 1
     },
-    "insufficient_data": {
-      "answered": 2
-    },
     "answerable": {
-      "answered": 19
+      "answered": 17,
+      "insufficient_context": 2
     }
   }
 }
