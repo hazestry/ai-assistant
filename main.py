@@ -1,38 +1,21 @@
+"""Точка входа VK-ассистента."""
+import logging
+from config import load_config
+from bot import make_answerer, run_bot
 
-import os
+def main():
+    logging.basicConfig(level=logging.INFO, format="%(levelname)s: %(message)s")
+    try:
+        config = load_config()
+        answerer = make_answerer(config.top_k)
+    except Exception:
+        logging.exception("Не удалось запустить RAG. Проверьте модули, настройки и Ollama.")
+        return 1
+    try:
+        run_bot(config, answerer)
+    except KeyboardInterrupt:
+        logging.info("Бот остановлен")
+    return 0
 
-import vk_api
-from dotenv import load_dotenv
-from vk_api.bot_longpoll import VkBotLongPoll, VkBotEventType
-from vk_api.utils import get_random_id
-
-# Загружаем настройки из файла .env
-load_dotenv()
-
-VK_TOKEN = os.getenv("VK_TOKEN")
-VK_GROUP_ID = int(os.getenv("VK_GROUP_ID", "0"))
-
-if not VK_TOKEN or not VK_GROUP_ID:
-    raise ValueError("Проверь настройки в файле .env")
-
-# Подключаемся к VK API
-vk_session = vk_api.VkApi(token=VK_TOKEN)
-vk = vk_session.get_api()
-longpoll = VkBotLongPoll(vk_session, VK_GROUP_ID)
-
-print("Бот 404 запущен и ожидает сообщения!")
-
-# Обрабатываем входящие сообщения
-for event in longpoll.listen():
-    if event.type == VkBotEventType.MESSAGE_NEW:
-        message = event.object.message
-        peer_id = message["peer_id"]
-        text = message.get("text", "")
-
-        print(f"Получено сообщение: {text}")
-
-        vk.messages.send(
-            peer_id=peer_id,
-            random_id=get_random_id(),
-            message=f"Привет! Я 404 🤖\nСообщение получено: {text}"
-        )
+if __name__ == "__main__":
+    raise SystemExit(main())
