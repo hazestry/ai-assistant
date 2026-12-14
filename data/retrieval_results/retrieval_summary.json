@@ -1,10 +1,10 @@
 {
     "top_k": 5,
-    "total_questions": 50,
-    "evaluated_questions": 47,
-    "questions_without_relevant_chunks": 3,
-    "recall_at_k": 0.7330293819655522,
-    "precision_at_k": 0.16170212765957448,
-    "mrr_at_k": 0.5847517730496454,
-    "hit_rate_at_k": 0.7659574468085106
+    "total_questions": 100,
+    "evaluated_questions": 91,
+    "questions_without_relevant_chunks": 9,
+    "recall_at_k": 0.6101909994767137,
+    "precision_at_k": 0.15164835164835166,
+    "mrr_at_k": 0.49926739926739927,
+    "hit_rate_at_k": 0.6813186813186813
 }

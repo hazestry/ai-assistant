@@ -15,10 +15,12 @@ BASE_DIR = Path(__file__).resolve().parent
 BENCHMARK_DIR = BASE_DIR / "data" / "benchmark"
 RESULTS_DIR = BASE_DIR / "data" / "retrieval_results"
 
-# Пока используем только проверенные benchmark
+# Полный benchmark команды из 100 вопросов
 BENCHMARK_FILES = [
+    "benchmark_1_1-1_3.jsonl",
     "benchmark_2_1-2_3.jsonl",
-    "benchmark_3_1-3_2.jsonl"
+    "benchmark_3_1-3_2.jsonl",
+    "benchmark_4_1-4_2.jsonl"
 ]
 
 # Количество возвращаемых чанков
