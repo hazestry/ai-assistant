@@ -1,7 +1,7 @@
 from embeddings import load_model, create_embeddings
 from vector_store import create_index, save_index, load_index, is_index_valid
 from data_loader import load_chunks, prepare_texts
-
+from query_processing import normalize_query
 
 # Инициализация поискового модуля
 def initialize_retrieval():
@@ -37,8 +37,11 @@ def search(query, model, index, chunks, top_k=5):
     if top_k < 1:
         raise ValueError("Количество результатов должно быть больше нуля")
 
-    # Преобразуем вопрос в вектор
-    query_vector = create_embeddings(model, [query])
+    # Нормализуем сокращения и разговорные выражения
+    normalized_query = normalize_query(query)
+
+    # Преобразуем обработанный запрос в вектор
+    query_vector = create_embeddings(model, [normalized_query])
 
     # Ограничиваем количество результатов
     top_k = min(top_k, index.ntotal)
