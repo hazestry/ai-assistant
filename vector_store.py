@@ -29,13 +29,15 @@ def create_index(embeddings):
 def save_index(index):
     INDEX_PATH.parent.mkdir(parents=True, exist_ok=True)
 
-    faiss.write_index(index, str(INDEX_PATH))
+    # Python открывает путь с Unicode на Windows; FAISS получает только байты.
+    INDEX_PATH.write_bytes(faiss.serialize_index(index).tobytes())
     HASH_PATH.write_text(get_chunks_hash(), encoding="utf-8")
 
 
 # Загрузка сохраненного индекса
 def load_index():
-    return faiss.read_index(str(INDEX_PATH))
+    index_bytes = np.frombuffer(INDEX_PATH.read_bytes(), dtype=np.uint8)
+    return faiss.deserialize_index(index_bytes)
 
 
 # Проверка актуальности индекса
