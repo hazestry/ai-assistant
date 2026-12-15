@@ -1,0 +1,34 @@
+[
+    {
+        "top_k": 1,
+        "evaluated_questions": 47,
+        "recall_at_k": 0.4432624113475177,
+        "precision_at_k": 0.46808510638297873,
+        "mrr_at_k": 0.46808510638297873,
+        "hit_rate_at_k": 0.46808510638297873
+    },
+    {
+        "top_k": 3,
+        "evaluated_questions": 47,
+        "recall_at_k": 0.6236068895643364,
+        "precision_at_k": 0.22695035460992907,
+        "mrr_at_k": 0.5602836879432624,
+        "hit_rate_at_k": 0.6595744680851063
+    },
+    {
+        "top_k": 5,
+        "evaluated_questions": 47,
+        "recall_at_k": 0.7330293819655522,
+        "precision_at_k": 0.16170212765957448,
+        "mrr_at_k": 0.5847517730496454,
+        "hit_rate_at_k": 0.7659574468085106
+    },
+    {
+        "top_k": 10,
+        "evaluated_questions": 47,
+        "recall_at_k": 0.7922998986828774,
+        "precision_at_k": 0.09148936170212767,
+        "mrr_at_k": 0.591903073286052,
+        "hit_rate_at_k": 0.8297872340425532
+    }
+]
