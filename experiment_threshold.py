@@ -2,6 +2,8 @@ import json
 from statistics import mean
 
 from evaluate_retrieval import RESULTS_DIR, TOP_K
+# Используем результаты обновленного гибридного поиска
+RESULTS_DIR = RESULTS_DIR.parent / "retrieval_results_hybrid"
 from metrics import recall_at_k, reciprocal_rank, hit_at_k
 
 # Исследуемые значения порога релевантности
