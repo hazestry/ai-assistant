@@ -1,3 +1,5 @@
+import re
+
 from retrieval import initialize_retrieval, search
 from lexical_search import create_lexical_index, lexical_search
 from embeddings import create_embeddings
@@ -7,8 +9,189 @@ from query_processing import normalize_query
 # Константа метода объединения результатов RRF
 RRF_K = 60
 
-# Количество кандидатов от каждого поискового алгоритма
+# Стандартное количество кандидатов
 CANDIDATES = 20
+
+# Расширенное количество кандидатов для запросов
+# о руководстве учебных подразделений
+ADMIN_CANDIDATES = 50
+
+# Признаки административных подразделений
+ADMIN_PATTERN = r"\b(?:дирекци\w*|деканат\w*|директор\w*|декан\w*)\b"
+
+# Признаки запроса о местоположении
+LOCATION_PATTERN = (
+    r"\b(?:где|адрес\w*|кабинет\w*|аудитори\w*|наход\w*)\b"
+)
+
+
+# Определяем, относится ли запрос к руководству подразделения
+def is_admin_query(query):
+
+    query = query.lower()
+
+    # Проверяем наличие административных терминов
+    has_admin = bool(re.search(ADMIN_PATTERN, query))
+
+    # Не применяем правило к запросам о кафедрах
+    has_department = bool(re.search(r"\bкафедр\w*\b", query))
+
+    return has_admin and not has_department
+
+
+# Извлекаем сокращения институтов и факультетов
+def extract_entity_names(query):
+
+    # Нормализуем запрос, чтобы раскрыть сокращения
+    normalized_query = normalize_query(query)
+
+    # Извлекаем полные названия и сокращения
+    # из словаря университетских аббревиатур
+    from query_processing import ABBREVIATIONS
+
+    entities = []
+
+    for abbreviation, replacement in ABBREVIATIONS.items():
+
+        # Проверяем только институты и факультеты
+        full_name = replacement.split("(")[0].strip().lower()
+
+        if not full_name.startswith(("институт", "факультет")):
+            continue
+
+        # Проверяем наличие сокращения или полного названия
+        if (
+            re.search(
+                rf"\b{re.escape(abbreviation)}\b",
+                normalized_query.lower()
+            )
+            or full_name in normalized_query.lower()
+        ):
+            entities.append((abbreviation.lower(), full_name))
+
+    # Отдельно учитываем многопрофильный колледж
+    if re.search(r"\bколледж\w*\b", normalized_query.lower()):
+        entities.append(("колледж", "многопрофильный колледж"))
+
+    return entities
+
+
+# Проверяем соответствие чанка указанному подразделению
+def matches_entity(chunk, entities):
+
+    text = chunk["text"].lower()
+
+    for abbreviation, full_name in entities:
+
+        # Проверяем сокращение и полное название
+        if (
+            re.search(
+                rf"\b{re.escape(abbreviation)}\b",
+                text
+            )
+            or full_name in text
+        ):
+            return True
+
+    return False
+
+
+# Дополнительное ранжирование поисковых результатов
+def rerank_results(query, results):
+
+    # Для обычных запросов сохраняем исходный порядок RRF
+    if not is_admin_query(query):
+        return results
+
+    # Определяем запрашиваемое подразделение
+    entities = extract_entity_names(query)
+
+    # Если институт не указан, не пытаемся угадать его
+    if not entities:
+        return results
+
+    # Проверяем, интересует ли пользователя адрес
+    location_query = bool(
+        re.search(LOCATION_PATTERN, query.lower())
+    )
+
+    # Рассчитываем дополнительную оценку каждого чанка
+    for chunk in results:
+
+        text = chunk["text"].lower()
+
+        # Первая строка обычно содержит название объекта
+        first_line = text.split("\n")[0].strip()
+
+        # Начинаем с исходной оценки RRF
+        rerank_score = chunk["rrf_score"]
+
+        # Проверяем принадлежность к нужному подразделению
+        entity_match = matches_entity(chunk, entities)
+
+        # Определяем наличие административной информации
+        has_admin = bool(re.search(ADMIN_PATTERN, text))
+
+        # Определяем, является ли чанк описанием кафедры
+        is_department = first_line.startswith("кафедра")
+
+        # Проверяем наличие явно указанного адреса дирекции
+        has_admin_address = bool(
+            re.search(
+                r"\bадрес\s+(?:дирекции|деканата)\b",
+                text
+            )
+            or re.search(
+                r"\b(?:дирекция|деканат)\s*[,:\-–—]\s*"
+                r"(?:каб\.?|ауд\.?|кабинет|аудитория)",
+                text
+            )
+        )
+
+        # Проверяем наличие адреса в чанке
+        has_address = bool(
+            re.search(
+                r"\b(?:адрес|кабинет|каб|аудитория|ауд)\b",
+                text
+            )
+        )
+
+        # Повышаем приоритет нужного подразделения
+        if entity_match:
+            rerank_score += 0.015
+
+        # Повышаем приоритет административной информации
+        # только при совпадении подразделения
+        if entity_match and has_admin and not is_department:
+            rerank_score += 0.020
+
+        # Для вопросов о местоположении повышаем
+        # приоритет чанков с адресом дирекции или деканата
+        if location_query and entity_match and not is_department:
+
+            if has_admin_address:
+                rerank_score += 0.030
+
+            elif has_admin and has_address:
+                rerank_score += 0.010
+
+        # Снижаем приоритет кафедр при запросе о дирекции
+        if is_department:
+            rerank_score -= 0.020
+
+        # Снижаем приоритет чанков других подразделений
+        if not entity_match:
+            rerank_score -= 0.015
+
+        # Сохраняем новую оценку отдельно от RRF
+        chunk["rerank_score"] = float(rerank_score)
+
+    # Сортируем результаты по дополнительной оценке
+    return sorted(
+        results,
+        key=lambda chunk: chunk["rerank_score"],
+        reverse=True
+    )
 
 
 # Инициализируем оба поисковых алгоритма
@@ -42,13 +225,21 @@ def hybrid_search(
             "Количество результатов должно быть больше нуля"
         )
 
+    # Для административных запросов расширяем
+    # количество поисковых кандидатов
+    candidates = (
+        ADMIN_CANDIDATES
+        if is_admin_query(query)
+        else CANDIDATES
+    )
+
     # Получаем результаты семантического поиска
     semantic_results = search(
         query,
         model,
         index,
         chunks,
-        top_k=CANDIDATES
+        top_k=candidates
     )
 
     # Получаем результаты лексического поиска
@@ -56,7 +247,7 @@ def hybrid_search(
         query,
         lexical_index,
         chunks,
-        top_k=CANDIDATES
+        top_k=candidates
     )
 
     # Словарь для накопления объединенных оценок
@@ -88,12 +279,16 @@ def hybrid_search(
             if "bm25_score" in chunk:
                 combined[chunk_id]["bm25_score"] = chunk["bm25_score"]
 
-    # Сортируем чанки по объединенной оценке
+    # Сортируем чанки по объединенной оценке RRF
     results = sorted(
         combined.values(),
         key=lambda chunk: chunk["rrf_score"],
         reverse=True
     )
+
+    # Выполняем дополнительное ранжирование
+    # до отбора итоговых Top-K результатов
+    results = rerank_results(query, results)
 
     # Отбираем Top-K лучших чанков
     results = results[:top_k]
@@ -180,6 +375,13 @@ if __name__ == "__main__":
                 "Оценка RRF:",
                 round(result["rrf_score"], 6)
             )
+
+            # Выводим оценку дополнительного ранжирования
+            if "rerank_score" in result:
+                print(
+                    "Оценка Reranking:",
+                    round(result["rerank_score"], 6)
+                )
 
             print(
                 "Семантическое сходство:",
