@@ -68,6 +68,33 @@ def check_question_before_generation(question, chunks):
         for chunk in chunks
     )
 
+    # Запись на пересдачу через образовательный портал
+    asks_retake_via_portal = (
+        "пересдач" in question_lower
+        and (
+            "портал" in question_lower
+            or "личном кабинете" in question_lower
+        )
+    )
+
+    has_retake_deadline = (
+        "задолженност" in context_text
+        and "рабоч" in context_text
+    )
+
+    if asks_retake_via_portal and not has_retake_deadline:
+        return {
+            "answer": (
+                "В найденных фрагментах нет подтверждённой "
+                "инструкции по записи на пересдачу через портал "
+                "и срока записи. Не хочу предполагать порядок "
+                "или придумывать сроки. Уточните информацию "
+                "в деканате."
+            ),
+            "status": "insufficient_context",
+            "sources": []
+        }
+
     # 0.0. Инвентарный номер оборудования в конкретной аудитории
     asks_projector_inventory = (
         "инвентарный номер" in question_lower
@@ -137,6 +164,40 @@ def check_question_before_generation(question, chunks):
             "В найденных фрагментах не указано количество "
             "посадочных мест в этой аудитории."
         )
+
+
+    # 0.2. Текущее количество свободных мест в общежитии
+    asks_free_dorm_places = (
+        "свободных мест" in question_lower
+        or "свободные места" in question_lower
+        or "сколько мест осталось" in question_lower
+        or "сколько свободно мест" in question_lower
+        or "есть ли свободные места" in question_lower
+    )
+
+    asks_current_availability = (
+        "прямо сейчас" in question_lower
+        or "сейчас" in question_lower
+        or "на данный момент" in question_lower
+        or "в данный момент" in question_lower
+        or "сегодня" in question_lower
+    )
+
+    if asks_free_dorm_places and asks_current_availability:
+        return {
+            "answer": (
+                "В базе знаний указано общее количество мест "
+                "в общежитии, но нет достоверных данных "
+                "о количестве свободных мест на текущий момент. "
+                "Для уточнения обратитесь в студенческий городок."
+            ),
+            "status": "insufficient_context",
+            "sources": [
+                chunk for chunk in chunks
+                if "общежитии № 10" in str(chunk.get("text", "")).lower()
+            ][:1]
+        }
+
 
     # 0.3. Стоимость проживания в общежитии
     asks_dorm_cost = (
@@ -331,22 +392,99 @@ def check_question_before_generation(question, chunks):
             "из расписания или корпус, в котором она находится."
         )
 
-    # 2. Практика: разные подразделения для вуза и колледжа
-    asks_about_practice = (
+    # 2. Телефон Отдела практик студентов вуза
+    asks_university_practice_phone = (
         "практик" in question_lower
+        and any(
+            word in question_lower
+            for word in ("телефон", "номер", "контакт")
+        )
+        and any(
+            word in question_lower
+            for word in ("мгту", "вуза", "вуз")
+        )
     )
+
+    if asks_university_practice_phone:
+        for chunk in chunks:
+            chunk_text = str(chunk.get("text", ""))
+
+            is_university_practice = (
+                "студенты вуза" in chunk_text.lower()
+                and "отдел практик" in chunk_text.lower()
+                and "телефон" in chunk_text.lower()
+            )
+
+            if not is_university_practice:
+                continue
+
+            phone_match = re.search(
+                r"\+7\s*\(\d{3,4}\)\s*\d{2,3}-\d{2}-\d{2}",
+                chunk_text
+            )
+
+            if phone_match:
+                source = str(chunk.get("source", "")).strip()
+                title = str(chunk.get("title", "")).strip()
+
+                return {
+                    "answer": (
+                        "Телефон Отдела практик студентов вуза "
+                        f"МГТУ: {phone_match.group(0)}."
+                    ),
+                    "status": "answered",
+                    "sources": [
+                        {
+                            "title": title or source,
+                            "source": source,
+                            "chunk_id": chunk.get("chunk_id", "")
+                        }
+                    ] if source else []
+                }
+
+    # 2.1. Уточнение вуза или колледжа,
+    # если пользователь не назвал конкретное подразделение
+    asks_about_practice = "практик" in question_lower
 
     has_university_department = (
         "студенты вуза" in context_text
     )
 
     has_college_department = (
-        "студенты многопрофильного колледжа"
-        in context_text
+        "студенты многопрофильного колледжа" in context_text
+    )
+
+
+    asks_which_department = any(
+        phrase in question_lower
+        for phrase in (
+            "куда обратиться",
+            "куда обращаться",
+            "куда мне обратиться",
+            "куда мне обращаться",
+            "к кому обратиться",
+            "к кому обращаться",
+            "к кому мне обратиться",
+            "к кому мне обращаться",
+            "какое подразделение",
+            "какой отдел",
+        )
+    )
+
+
+    names_specific_department = any(
+        phrase in question_lower
+        for phrase in (
+            "отдел практик",
+            "отдел практики",
+            "отдел практической подготовки",
+        )
     )
 
     if (
         asks_about_practice
+        and asks_which_department
+        and not names_specific_department
         and has_university_department
         and has_college_department
     ):
@@ -355,7 +493,7 @@ def check_question_before_generation(question, chunks):
             "или в Многопрофильном колледже? "
             "Для студентов предусмотрены разные подразделения."
         )
-
+    
     # 3. Запрос литературной рекомендации
     asks_for_recommendation = re.search(
         r"\b(посовет\w*|рекоменд\w*|что почитать)\b",
@@ -580,15 +718,23 @@ def generate_answer(question, retrieved_chunks):
         chunks
     )
 
-    if precheck_answer:
-        if isinstance(precheck_answer, dict):
-            return {
-                "answer": precheck_answer["answer"],
-                "raw_answer": precheck_answer["answer"],
-                "sources": [],
-                "status": precheck_answer["status"]
-            }
 
+    
+    
+    if isinstance(precheck_answer, dict):
+        precheck_sources = precheck_answer.get("sources", [])
+
+        return {
+            "answer": (
+                precheck_answer["answer"]
+                + format_sources(precheck_sources)
+            ),
+            "raw_answer": precheck_answer["answer"],
+            "sources": precheck_sources,
+            "status": precheck_answer["status"]
+        }
+
+    if precheck_answer is not None:
         return {
             "answer": precheck_answer,
             "raw_answer": precheck_answer,
@@ -597,6 +743,7 @@ def generate_answer(question, retrieved_chunks):
         }
 
     if not chunks:
+
         return {
             "answer": INSUFFICIENT_ANSWER,
             "sources": [],
@@ -638,16 +785,32 @@ def generate_answer(question, retrieved_chunks):
    если дата актуальности не подтверждена источником.
 10. Не показывай пользователю внутренние рассуждения.
 11. ПРАВИЛО УТОЧНЕНИЯ.
-Если ответ зависит от важного условия, которое пользователь
-не указал, сначала задай один уточняющий вопрос.
-Не выбирай вариант самостоятельно, даже если один из вариантов
-кажется более вероятным.
+Если ответ зависит от условия, которое пользователь не указал,
+но найденный фрагмент содержит это условие и позволяет дать
+точный условный ответ, сообщи ответ вместе с этим условием.
+Не отказывайся отвечать только потому, что пользователь
+не указал все условия.
+
+Например, если пользователь спрашивает о надбавке за все
+оценки «отлично», а в контексте указано, что она составляет
+70% для студентов очной бюджетной формы без оценок
+«удовлетворительно» и академической задолженности,
+ответь: «Надбавка составляет 70% при соблюдении указанных
+условий: очная бюджетная форма, отсутствие оценок
+«удовлетворительно» и академической задолженности».
+
+Задавай уточняющий вопрос только тогда, когда без него
+невозможно определить даже условный ответ.
 Примеры:
 - Если указан только номер аудитории без корпуса или префикса,
   уточни полный номер аудитории или корпус.
-- Если для студентов вуза и колледжа указаны разные подразделения,
-  уточни, где учится пользователь.
-- Не используй сведения об одном варианте как ответ для другого.
+- Если пользователь спрашивает, куда обращаться по вопросам практики,
+  но не указывает вуз или колледж и не называет конкретное подразделение,
+  уточни, где он учится.
+- Если пользователь прямо называет подразделение, например «Отдел практик»,
+  или спрашивает его конкретный контакт, используй сведения именно об этом
+  подразделении из найденных фрагментов.
+- Не смешивай контакты Отдела практик вуза и Отдела практической подготовки колледжа.
 12. ОГРАНИЧЕНИЕ ТЕМАТИКИ.
 Ассистент отвечает только на вопросы, связанные со справочной
 информацией о МГТУ им. Г. И. Носова.
@@ -718,24 +881,26 @@ def generate_answer(question, retrieved_chunks):
             "Модель вернула пустой ответ."
         )
 
-    lowered = answer.lower()
+    
+    lowered = answer.strip().lower()
 
     refusal_markers = [
         "в найденных материалах нет",
+        "в найденных фрагментах нет",
         "в предоставленных фрагментах нет информации",
+        "в представленных фрагментах нет информации",
         "в материалах не указано",
-        "не указано количество",
+        "информация о приготовлении",
+        "информация не указана",
+        "информация не содержится",
         "недостаточно информации",
         "не содержится информации",
         "не могу подтвердить",
         "нет достаточной информации",
         "не располагаю информацией",
-        "уточните, пожалуйста",
-        "в представленных фрагментах нет информации",
-        "не указано в предоставленных фрагментах",
-        "нет информации о том, как написать курсовую работу",
-        "информация в представленных фрагментах не",
         "нет информации",
+        "не указано в предоставленных фрагментах",
+        "не указана в найденных фрагментах",
     ]
 
     out_of_scope_markers = [
@@ -751,9 +916,11 @@ def generate_answer(question, retrieved_chunks):
         "не могу дать литературные рекомендации",
     ]
 
-    is_refusal = any(
-        marker in lowered
-        for marker in refusal_markers + out_of_scope_markers
+    first_sentence = lowered.split("\n", 1)[0].strip()
+
+    is_refusal = (
+        any(marker in first_sentence for marker in refusal_markers)
+        or any(marker in first_sentence for marker in out_of_scope_markers)
     )
 
     if is_refusal:
