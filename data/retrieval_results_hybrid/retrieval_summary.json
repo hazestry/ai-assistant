@@ -3,8 +3,8 @@
     "total_questions": 100,
     "evaluated_questions": 91,
     "questions_without_relevant_chunks": 9,
-    "recall_at_k": 0.7660518053375196,
-    "precision_at_k": 0.1934065934065934,
-    "mrr_at_k": 0.6637362637362637,
-    "hit_rate_at_k": 0.8241758241758241
+    "recall_at_k": 0.7880298273155416,
+    "precision_at_k": 0.19780219780219782,
+    "mrr_at_k": 0.6857142857142857,
+    "hit_rate_at_k": 0.8461538461538461
 }
