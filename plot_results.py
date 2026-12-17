@@ -13,7 +13,7 @@ PLOTS_DIR = DATA_DIR / "plots"
 # Создаем папку для сохранения графиков
 PLOTS_DIR.mkdir(parents=True, exist_ok=True)
 
-# Общие настройки оформления
+# Общие настройки оформления графиков
 plt.rcParams.update({
     "font.family": "DejaVu Sans",
     "font.size": 11,
@@ -29,6 +29,17 @@ def load_json(path):
 
     with path.open("r", encoding="utf-8") as file:
         return json.load(file)
+
+
+# Загрузка подробных результатов поиска
+def load_jsonl(path):
+
+    with path.open("r", encoding="utf-8-sig") as file:
+        return [
+            json.loads(line)
+            for line in file
+            if line.strip()
+        ]
 
 
 # Сохранение графика в высоком разрешении
@@ -52,84 +63,76 @@ def save_plot(filename):
 # ЗАГРУЗКА РЕЗУЛЬТАТОВ ЭКСПЕРИМЕНТОВ
 # ==================================================
 
-# Исходный семантический поиск
-baseline = load_json(
-    DATA_DIR / "retrieval_results_baseline"
-    / "retrieval_summary.json"
-)
+# Пять этапов развития поискового алгоритма
+configurations = [
+    (
+        "retrieval_results_baseline",
+        "Семантический",
+        "#94A3B8"
+    ),
+    (
+        "retrieval_results_normalized",
+        "С нормализацией",
+        "#60A5FA"
+    ),
+    (
+        "retrieval_results_before_reranking",
+        "Гибридный RRF",
+        "#2563EB"
+    ),
+    (
+        "retrieval_results_16_12",
+        "Reranking 16.12",
+        "#A78BFA"
+    ),
+    (
+        "retrieval_results_hybrid",
+        "Reranking 17.12",
+        "#7C3AED"
+    )
+]
 
-# Семантический поиск с нормализацией
-normalized = load_json(
-    DATA_DIR / "retrieval_results_normalized"
-    / "retrieval_summary.json"
-)
+# Загружаем результаты всех пяти конфигураций
+summaries = [
+    load_json(DATA_DIR / folder / "retrieval_summary.json")
+    for folder, name, color in configurations
+]
 
-# Гибридный поиск до дополнительного ранжирования
-hybrid = load_json(
-    DATA_DIR / "retrieval_results_before_reranking"
-    / "retrieval_summary.json"
-)
+algorithms = [
+    name for folder, name, color in configurations
+]
 
-# Обновленный гибридный поиск с Reranking
-reranking = load_json(
-    DATA_DIR / "retrieval_results_hybrid"
-    / "retrieval_summary.json"
-)
+colors = [
+    color for folder, name, color in configurations
+]
 
-# Результаты экспериментов с Top-K
-baseline_top_k = load_json(
-    DATA_DIR / "retrieval_results_baseline"
-    / "top_k_experiment.json"
-)
+# Загружаем результаты исследования Top-K
+top_k_results = [
+    load_json(DATA_DIR / folder / "top_k_experiment.json")
+    for folder, name, color in configurations
+]
 
-hybrid_top_k = load_json(
-    DATA_DIR / "retrieval_results_before_reranking"
-    / "top_k_experiment.json"
-)
-
-reranking_top_k = load_json(
-    DATA_DIR / "retrieval_results_hybrid"
-    / "top_k_experiment.json"
-)
-
-# Результаты эксперимента с порогами
+# Загружаем актуальные результаты исследования порогов
 threshold_results = load_json(
     DATA_DIR / "retrieval_results_hybrid"
     / "threshold_experiment.json"
 )
 
-# Результаты тестирования производительности
+# Загружаем актуальные результаты производительности
 speed_results = load_json(
     DATA_DIR / "retrieval_results_hybrid"
     / "speed_experiment.json"
 )
 
-
-# Названия четырех конфигураций поиска
-algorithms = [
-    "Семантический",
-    "С нормализацией",
-    "Гибридный RRF",
-    "RRF + Reranking"
-]
-
-summaries = [
-    baseline,
-    normalized,
-    hybrid,
-    reranking
-]
-
-colors = [
-    "#94A3B8",
-    "#60A5FA",
-    "#2563EB",
-    "#7C3AED"
-]
+# Загружаем подробные результаты поиска
+retrieval_results = load_jsonl(
+    DATA_DIR / "retrieval_results_hybrid"
+    / "retrieval_results.jsonl"
+)
 
 
 # ==================================================
-# ГРАФИК 1. Сравнение четырех конфигураций поиска
+# ГРАФИК 1. Сравнение пяти конфигураций поиска
 # ==================================================
 
 metrics = [
@@ -147,20 +150,20 @@ metric_names = [
 ]
 
 x = np.arange(len(metrics))
-width = 0.19
+width = 0.15
 
-fig, ax = plt.subplots(figsize=(13, 7))
+fig, ax = plt.subplots(figsize=(15, 8))
 
 for i, summary in enumerate(summaries):
 
-    # Переводим метрики в единую шкалу от 0 до 100
+    # Переводим метрики в общую шкалу от 0 до 100
     values = [
         summary[metric] * 100
         for metric in metrics
     ]
 
     bars = ax.bar(
-        x + (i - 1.5) * width,
+        x + (i - 2) * width,
         values,
         width,
         label=algorithms[i],
@@ -176,7 +179,7 @@ for i, summary in enumerate(summaries):
 
 ax.set_title(
     "Сравнение качества поисковых алгоритмов",
-    fontsize=15,
+    fontsize=16,
     fontweight="bold",
     pad=15
 )
@@ -184,8 +187,8 @@ ax.set_title(
 ax.set_ylabel("Значение метрики, шкала 0–100")
 ax.set_xticks(x)
 ax.set_xticklabels(metric_names)
-ax.set_ylim(0, 110)
-ax.legend(loc="upper center", ncol=2)
+ax.set_ylim(0, 115)
+ax.legend(loc="upper center", ncol=3)
 ax.grid(axis="y", alpha=0.2)
 ax.set_axisbelow(True)
 
@@ -196,28 +199,18 @@ save_plot("01_algorithm_comparison.png")
 # ГРАФИК 2. Зависимость качества поиска от Top-K
 # ==================================================
 
-fig, ax = plt.subplots(figsize=(12, 7))
+fig, ax = plt.subplots(figsize=(14, 8))
 
-# Конфигурации для сравнения
-top_k_configurations = [
-    (
-        baseline_top_k,
-        "Семантический",
-        "#94A3B8"
-    ),
-    (
-        hybrid_top_k,
-        "Гибридный RRF",
-        "#2563EB"
-    ),
-    (
-        reranking_top_k,
-        "RRF + Reranking",
-        "#7C3AED"
-    )
-]
+# Сравниваем исходный поиск, гибридный RRF
+# и две версии дополнительного ранжирования.
+# Нормализованный поиск остается на первом графике.
+selected_indices = [0, 2, 3, 4]
 
-for rows, name, color in top_k_configurations:
+for i in selected_indices:
+
+    rows = top_k_results[i]
+    name = algorithms[i]
+    color = colors[i]
 
     k_values = [
         row["top_k"] for row in rows
@@ -234,7 +227,7 @@ for rows, name, color in top_k_configurations:
         label=f"Recall — {name}"
     )
 
-    # Доля успешных запросов
+    # Доля запросов с релевантными результатами
     ax.plot(
         k_values,
         [row["hit_rate_at_k"] * 100 for row in rows],
@@ -244,7 +237,7 @@ for rows, name, color in top_k_configurations:
         label=f"HitRate — {name}"
     )
 
-# Отмечаем рекомендуемое значение Top-K
+# Отмечаем рекомендуемый Top-K
 ax.axvline(
     5,
     color="#F59E0B",
@@ -254,16 +247,16 @@ ax.axvline(
 
 ax.set_title(
     "Влияние Top-K на качество поиска",
-    fontsize=15,
+    fontsize=16,
     fontweight="bold",
     pad=15
 )
 
 ax.set_xlabel("Количество возвращаемых чанков")
 ax.set_ylabel("Значение метрики, %")
-ax.set_xticks(k_values)
+ax.set_xticks([1, 3, 5, 10])
 ax.set_ylim(0, 100)
-ax.legend(loc="lower right", fontsize=9)
+ax.legend(loc="lower right", fontsize=9, ncol=2)
 ax.grid(alpha=0.2)
 
 save_plot("02_top_k_comparison.png")
@@ -312,25 +305,25 @@ ax.plot(
     label="HitRate"
 )
 
-# Отмечаем альтернативный порог
+# Новый рекомендуемый порог
 ax.axvline(
     0.30,
-    color="#64748B",
-    linestyle=":",
-    label="Альтернативный порог = 0,30"
+    color="#16A34A",
+    linestyle="--",
+    label="Рекомендуемый порог = 0,30"
 )
 
-# Отмечаем текущий рабочий порог
+# Предыдущий рекомендуемый порог
 ax.axvline(
     0.35,
     color="#DC2626",
-    linestyle="--",
-    label="Рабочий порог = 0,35"
+    linestyle=":",
+    label="Предыдущий порог = 0,35"
 )
 
 ax.set_title(
-    "Влияние порога релевантности после Reranking",
-    fontsize=15,
+    "Влияние порога релевантности на итоговый поиск",
+    fontsize=16,
     fontweight="bold",
     pad=15
 )
@@ -346,10 +339,11 @@ save_plot("03_relevance_threshold.png")
 
 
 # ==================================================
-# ГРАФИК 4. Успешные и неудачные сценарии
+# ГРАФИК 4. Успешные сценарии и пропуски
 # ==================================================
 
-# Рассчитываем количество успешных сценариев
+# Рассчитываем количество сценариев,
+# в которых найден хотя бы один эталонный чанк
 successful = [
     round(
         summary["hit_rate_at_k"]
@@ -358,7 +352,7 @@ successful = [
     for summary in summaries
 ]
 
-# Рассчитываем количество сценариев без попаданий
+# Рассчитываем количество пропусков
 failed = [
     summary["evaluated_questions"] - success
     for summary, success in zip(summaries, successful)
@@ -366,14 +360,14 @@ failed = [
 
 x = np.arange(len(algorithms))
 
-fig, ax = plt.subplots(figsize=(12, 7))
+fig, ax = plt.subplots(figsize=(14, 7))
 
 bars_success = ax.bar(
     x,
     successful,
     color="#16A34A",
     label="Найден релевантный чанк",
-    width=0.55
+    width=0.58
 )
 
 bars_failed = ax.bar(
@@ -382,7 +376,7 @@ bars_failed = ax.bar(
     bottom=successful,
     color="#EF4444",
     label="Релевантный чанк не найден",
-    width=0.55
+    width=0.58
 )
 
 ax.bar_label(
@@ -403,7 +397,7 @@ ax.bar_label(
 
 ax.set_title(
     "Результативность поисковых алгоритмов",
-    fontsize=15,
+    fontsize=16,
     fontweight="bold",
     pad=15
 )
@@ -423,8 +417,8 @@ save_plot("04_successful_failed_queries.png")
 # ГРАФИК 5. Контрольное тестирование подразделений
 # ==================================================
 
-# Фактические результаты ручного тестирования
-# пяти запросов от 16.12.2026
+# Сохраняем фактические результаты отдельного
+# контрольного эксперимента от 16.12.2026
 control_algorithms = [
     "Исходный\nгибридный поиск",
     "Расширенная\nнормализация",
@@ -455,19 +449,14 @@ bars5 = ax.bar(
     label="HitRate@5"
 )
 
-ax.bar_label(
-    bars1,
-    fmt="%.0f%%",
-    padding=4,
-    fontweight="bold"
-)
+for bars in [bars1, bars5]:
 
-ax.bar_label(
-    bars5,
-    fmt="%.0f%%",
-    padding=4,
-    fontweight="bold"
-)
+    ax.bar_label(
+        bars,
+        fmt="%.0f%%",
+        padding=4,
+        fontweight="bold"
+    )
 
 ax.set_title(
     "Улучшение поиска по подразделениям университета",
@@ -484,11 +473,10 @@ ax.legend(loc="upper left")
 ax.grid(axis="y", alpha=0.2)
 ax.set_axisbelow(True)
 
-# Указываем размер контрольной выборки
 ax.text(
     0.5,
     -0.15,
-    "Контрольная выборка: 5 запросов с известными адресами",
+    "Контрольный эксперимент от 16.12.2026: 5 запросов",
     transform=ax.transAxes,
     ha="center",
     fontsize=10,
@@ -509,24 +497,24 @@ speed_algorithms = [
 ]
 
 # Первые два значения загружаются из JSON.
-# Последнее получено при отдельном тестировании
-# административных запросов: 30 измерений.
+# Последнее значение получено при административном
+# тестировании от 17.12.2026: 30 измерений.
 average_times = [
     speed_results["semantic_search"]["average_ms"],
     speed_results["hybrid_search"]["average_ms"],
-    47.19
+    48.24
 ]
 
 minimum_times = [
     speed_results["semantic_search"]["min_ms"],
     speed_results["hybrid_search"]["min_ms"],
-    31.00
+    32.57
 ]
 
 maximum_times = [
     speed_results["semantic_search"]["max_ms"],
     speed_results["hybrid_search"]["max_ms"],
-    91.07
+    118.25
 ]
 
 x = np.arange(len(speed_algorithms))
@@ -585,8 +573,8 @@ ax.set_axisbelow(True)
 ax.text(
     0.5,
     -0.15,
-    "Общие запросы: 10 измерений; "
-    "административные запросы: 30 измерений",
+    "17.12.2026: общие запросы — 10 измерений; "
+    "административные — 30 измерений",
     transform=ax.transAxes,
     ha="center",
     fontsize=10,
@@ -596,5 +584,129 @@ ax.text(
 save_plot("06_search_performance.png")
 
 
-print("\nВсе шесть графиков успешно построены!")
+# ==================================================
+# ГРАФИК 7. Обоснование порога релевантности
+# ==================================================
+
+# Указываем два сценария, для которых
+# проведена дополнительная диагностика.
+# ID используются только для анализа результатов,
+# а не для работы поискового алгоритма.
+control_cases = [
+    (
+        "p2_13",
+        "2_2_007",
+        "Запись на пересдачу\np2_13"
+    ),
+    (
+        "p4_19",
+        "4_2_012",
+        "Телефон общежития № 10\np4_19"
+    )
+]
+
+# Создаем словарь результатов по ID сценариев
+results_by_id = {
+    row["id"]: row
+    for row in retrieval_results
+}
+
+case_names = []
+case_scores = []
+
+# Получаем фактические оценки семантического сходства
+# непосредственно из сохраненных результатов.
+for case_id, expected_chunk_id, name in control_cases:
+
+    row = results_by_id[case_id]
+
+    relevant_chunk = next(
+        (
+            chunk
+            for chunk in row["retrieved_chunks"]
+            if chunk["chunk_id"] == expected_chunk_id
+        ),
+        None
+    )
+
+    if relevant_chunk is None:
+
+        raise ValueError(
+            f"Чанк {expected_chunk_id} "
+            f"не найден в сценарии {case_id}"
+        )
+
+    case_names.append(name)
+    case_scores.append(relevant_chunk["score"])
+
+x = np.arange(len(case_names))
+
+fig, ax = plt.subplots(figsize=(11, 7))
+
+bars = ax.bar(
+    x,
+    case_scores,
+    width=0.45,
+    color=["#2563EB", "#7C3AED"],
+    label="Семантическое сходство нужного чанка"
+)
+
+ax.bar_label(
+    bars,
+    fmt="%.4f",
+    padding=6,
+    fontweight="bold",
+    fontsize=13
+)
+
+# Рекомендуемый порог сохраняет оба чанка
+ax.axhline(
+    0.30,
+    color="#16A34A",
+    linewidth=2,
+    linestyle="--",
+    label="Рекомендуемый порог — 0,30"
+)
+
+# При предыдущем пороге теряется инструкция
+# по записи на пересдачу
+ax.axhline(
+    0.35,
+    color="#DC2626",
+    linewidth=2,
+    linestyle="--",
+    label="Предыдущий порог — 0,35"
+)
+
+ax.set_title(
+    "Обоснование изменения порога релевантности",
+    fontsize=15,
+    fontweight="bold",
+    pad=15
+)
+
+ax.set_ylabel("Оценка семантического сходства")
+ax.set_xticks(x)
+ax.set_xticklabels(case_names)
+ax.set_ylim(0, 0.8)
+ax.legend(loc="upper center", fontsize=10)
+ax.grid(axis="y", alpha=0.2)
+ax.set_axisbelow(True)
+
+ax.text(
+    0.5,
+    -0.15,
+    "При пороге 0,30 оба релевантных чанка "
+    "сохраняются в контексте",
+    transform=ax.transAxes,
+    ha="center",
+    fontsize=11,
+    color="#15803D",
+    fontweight="bold"
+)
+
+save_plot("07_threshold_validation.png")
+
+
+print("\nВсе семь графиков успешно построены!")
 print("Папка с графиками:", PLOTS_DIR)
