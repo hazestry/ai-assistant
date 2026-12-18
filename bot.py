@@ -1,28 +1,106 @@
 """Обработка сообщений VK и вызов RAG."""
 import logging
 import time
+from collections import OrderedDict
+
+from vk_formatting import clean_vk_text, format_generation_result, split_vk_message
 
 logger = logging.getLogger(__name__)
 WELCOME = ("Привет! Я 404 — справочный ассистент МГТУ им. Г. И. Носова. "
            "Задайте вопрос об университете.")
 UNAVAILABLE = "Сервис временно недоступен. Попробуйте позже."
 
-def make_answerer(top_k=5):
+def make_answerer(top_k=5, cache_ttl=0):
     from hybrid_search import initialize_hybrid, hybrid_search
     from generation import generate_answer
     from llm import check_ollama
     check_ollama()
     model, index, chunks, lexical_index = initialize_hybrid()
+    cache = AnswerCache(ttl=cache_ttl)
 
     def answer(question):
+        cached = cache.get(question)
+        if cached is not None:
+            logger.info("Повторный вопрос обработан из кэша", extra={"stage": "cache_hit"})
+            return cached
         started = time.perf_counter()
         found = hybrid_search(question, model, index, chunks, lexical_index, top_k=top_k)
         logger.info("Поиск завершён", extra={"stage": "retrieval", "duration_ms": (time.perf_counter() - started) * 1000, "chunk_count": len(found)})
         started = time.perf_counter()
         result = generate_answer(question, found)
         logger.info("Генератор завершил обработку", extra={"stage": "generation", "duration_ms": (time.perf_counter() - started) * 1000, "answer_status": result.get("status")})
-        return result["answer"]
+        rendered = format_generation_result(result)
+        # Не сохранять уточнения, отказы и технические ошибки.
+        if result.get("status") == "answered" and rendered:
+            cache.put(question, rendered)
+        return rendered
     return answer
+
+
+class AnswerCache:
+    """Короткоживущий кэш точных вопросов в памяти одного процесса."""
+
+    def __init__(self, ttl=0, capacity=64, clock=time.monotonic):
+        self.ttl = ttl
+        self.capacity = capacity
+        self.clock = clock
+        self.entries = OrderedDict()
+
+    def get(self, question):
+        entry = self.entries.get(question)
+        if entry is None:
+            return None
+        expires, value = entry
+        if expires <= self.clock():
+            del self.entries[question]
+            return None
+        self.entries.move_to_end(question)
+        return value
+
+    def put(self, question, value):
+        if self.ttl <= 0 or self.capacity <= 0:
+            return
+        self.entries[question] = (self.clock() + self.ttl, value)
+        self.entries.move_to_end(question)
+        while len(self.entries) > self.capacity:
+            self.entries.popitem(last=False)
+
+
+class StageFormatter(logging.Formatter):
+    def format(self, record):
+        line = super().format(record)
+        fields = []
+        for name in ("stage", "incoming_id", "outgoing_id", "chunk_count", "answer_status"):
+            if hasattr(record, name):
+                fields.append(f"{name}={getattr(record, name)}")
+        if hasattr(record, "duration_ms"):
+            fields.append(f"duration_ms={record.duration_ms:.2f}")
+        return line + (" [" + " ".join(fields) + "]" if fields else "")
+
+
+def process_vk_message(message, answerer, send, delivered):
+    """Обработать событие один раз. send возвращает ID отправленного ответа."""
+    if message.get("out"):
+        return False
+    incoming_id = message.get("id") or message.get("conversation_message_id")
+    identity_kind = "conversation" if message.get("conversation_message_id") else "message"
+    identity_id = message.get("conversation_message_id") or message.get("id")
+    key = (message["peer_id"], identity_kind, identity_id)
+    if incoming_id and key in delivered:
+        logger.info("Повторное событие VK пропущено", extra={"stage": "duplicate", "incoming_id": incoming_id})
+        return False
+    started = time.perf_counter()
+    logger.info("Получено событие message_new", extra={"stage": "received", "incoming_id": incoming_id})
+    answer = handle_message(message.get("text"), answerer)
+    for part in split_vk_message(answer):
+        outgoing_id = send(message["peer_id"], part)
+        logger.info("Ответ принят VK", extra={"stage": "sent", "incoming_id": incoming_id, "outgoing_id": outgoing_id})
+    if incoming_id:
+        delivered[key] = True
+        while len(delivered) > 512:
+            delivered.popitem(last=False)
+    logger.info("Обработка сообщения завершена", extra={"stage": "completed", "incoming_id": incoming_id, "duration_ms": (time.perf_counter() - started) * 1000})
+    return True
 
 def handle_message(text, answerer):
     question = (text or "").strip()
@@ -30,7 +108,7 @@ def handle_message(text, answerer):
         return WELCOME
     try:
         answer = answerer(question)
-        return answer.strip() or UNAVAILABLE
+        return clean_vk_text(answer) or UNAVAILABLE
     except Exception:
         logger.exception("Ошибка обработки запроса")
         return UNAVAILABLE
@@ -41,6 +119,19 @@ def run_bot(config, answerer):
     from vk_api.utils import get_random_id
     session = vk_api.VkApi(token=config.vk_token)
     vk = session.get_api()
+    delivered = OrderedDict()
+
+    def send(peer_id, text):
+        # Один random_id на все попытки отправки одной части.
+        random_id = get_random_id()
+        for attempt in range(3):
+            try:
+                return vk.messages.send(peer_id=peer_id, random_id=random_id, message=text)
+            except Exception:
+                if attempt == 2:
+                    raise
+                logger.warning("Отправка VK не подтверждена, повторяем", extra={"stage": "send_retry"})
+                time.sleep(attempt + 1)
     while True:
         try:
             longpoll = VkBotLongPoll(session, config.vk_group_id)
@@ -48,18 +139,7 @@ def run_bot(config, answerer):
             for event in longpoll.listen():
                 if event.type != VkBotEventType.MESSAGE_NEW:
                     continue
-                message = event.object.message
-                if message.get("out"):
-                    continue
-                started = time.perf_counter()
-                logger.info("Получено событие message_new", extra={"stage": "received", "incoming_id": message.get("id")})
-                answer = handle_message(message.get("text"), answerer)
-                for start in range(0, len(answer), 4000):
-                    outgoing_id = vk.messages.send(peer_id=message["peer_id"],
-                                     random_id=get_random_id(),
-                                     message=answer[start:start + 4000])
-                    logger.info("Ответ принят VK", extra={"stage": "sent", "incoming_id": message.get("id"), "outgoing_id": outgoing_id})
-                logger.info("Обработка сообщения завершена", extra={"stage": "completed", "incoming_id": message.get("id"), "duration_ms": (time.perf_counter() - started) * 1000})
+                process_vk_message(event.object.message, answerer, send, delivered)
         except Exception:
             logger.exception("Ошибка VK API; повтор через 5 секунд")
             time.sleep(5)

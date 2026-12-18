@@ -1,0 +1,14 @@
+{
+  "question": "Как посмотреть расписание занятий?",
+  "first_request_ms": 33890.38410000103,
+  "second_identical_request_ms": 0.05450000026030466,
+  "same_answer": true,
+  "vk_messages_sent": false,
+  "cache_ttl_seconds": 120,
+  "answer": "Чтобы посмотреть расписание занятий, вам нужно зайти на сайт https://timetable.magtu.ru/. В поле «Группа или имя преподавателя» введите шифр своей группы и выберите нужный результат. Это поможет вам найти расписание для вашей группы и преподавателя.\n\nИсточники\n• Расписание занятий и экзаменов\nhttps://newlms.magtu.ru/report/magtu_debtor_for_teacher/\n• Расписание занятий и экзаменов\nhttps://www.magtu.ru/servisy-sajta/fajlovyj-arkhiv/send/621-gosudarstvennaya-itogovaya-attestatsiya/19911-prikaz-raspisanie-gia-zima-2026-2027.html#page=1",
+  "note": "Single local test. This does not measure VK delivery or benchmark generation percentiles.",
+  "formatted_after_explicit_link_fix": "Чтобы посмотреть расписание занятий, вам нужно зайти на сайт https://timetable.magtu.ru/. В поле «Группа или имя преподавателя» введите шифр своей группы и выберите нужный результат. Это поможет вам найти расписание для вашей группы и преподавателя.",
+  "followup_note": "Re-rendered the saved reply after excluding other retrieved URLs when the reply explicitly links a metadata source. No second inference or VK delivery in this step.",
+  "python_version": "3.11.9",
+  "generation_revision": "c29153c52a6d18dc87e2eab200993a3cc038f67a"
+}

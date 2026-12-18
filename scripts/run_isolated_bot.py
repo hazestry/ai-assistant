@@ -65,7 +65,9 @@ def main():
     vector_store.load_index = load_index
 
     from config import load_config
-    from bot import make_answerer, run_bot
+    from bot import make_answerer, run_bot, StageFormatter
+    for handler in logging.getLogger().handlers:
+        handler.setFormatter(StageFormatter("%(asctime)s %(levelname)s %(message)s"))
     import generation
     import llm
 
@@ -77,7 +79,7 @@ def main():
         logging.info("Файлы, импорты и конфигурация проверены. Бот не запущен.")
         return 0
     logging.info("Подготовка поиска и проверка Ollama. Дождитесь сообщения «Слушатель VK готов».")
-    answerer = make_answerer(config.top_k)
+    answerer = make_answerer(config.top_k, cache_ttl=config.answer_cache_ttl)
     logging.info("Запуск без таймера. Для остановки нажмите Ctrl+C.")
     run_bot(config, answerer)
     return 0
