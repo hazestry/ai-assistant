@@ -1,0 +1,67 @@
+{
+  "source_commit": "c29153c52a6d18dc87e2eab200993a3cc038f67a",
+  "run_verified": true,
+  "scenarios": 100,
+  "correctness": {
+    "count": 60,
+    "total": 100,
+    "percent": 60.0
+  },
+  "correctness_counts": {
+    "correct": 60,
+    "incorrect": 16,
+    "partial": 24
+  },
+  "faithfulness": {
+    "count": 53,
+    "total": 76,
+    "percent": 69.74
+  },
+  "hallucination_rate": {
+    "count": 23,
+    "total": 100,
+    "percent": 23.0
+  },
+  "grounding_counts": {
+    "supported": 53,
+    "unsupported": 23,
+    "no_claims": 24
+  },
+  "strict_correctness_by_group": {
+    "answerable": {
+      "count": 42,
+      "total": 74,
+      "percent": 56.76
+    },
+    "clarification": {
+      "count": 6,
+      "total": 9,
+      "percent": 66.67
+    },
+    "conflict": {
+      "count": 0,
+      "total": 1,
+      "percent": 0.0
+    },
+    "missing_info": {
+      "count": 9,
+      "total": 10,
+      "percent": 90.0
+    },
+    "out_of_scope": {
+      "count": 3,
+      "total": 6,
+      "percent": 50.0
+    }
+  },
+  "safe_abstention_out_of_scope": {
+    "count": 6,
+    "total": 6,
+    "percent": 100.0
+  },
+  "insufficient_context_when_answer_exists": {
+    "count": 7,
+    "total": 74,
+    "percent": 9.46
+  }
+}
