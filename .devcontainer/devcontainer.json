@@ -1,0 +1,11 @@
+{
+  "name": "404 — тестирование VK и Ollama",
+  "build": {"dockerfile": "Dockerfile"},
+  "remoteUser": "vscode",
+  "hostRequirements": {"cpus": 2, "memory": "8gb"},
+  "otherPortsAttributes": {"onAutoForward": "ignore"},
+  "postCreateCommand": "python scripts/codespaces.py help",
+  "customizations": {
+    "vscode": {"settings": {"python.defaultInterpreterPath": "${workspaceFolder}/.venv-codespaces/bin/python"}}
+  }
+}

@@ -39,6 +39,7 @@ ollama list
 
 ## Документация
 
+- [Тестирование в Codespaces и инструкция для команды](docs/codespaces.md)
 - [Образ ассистента](docs/assistant_persona.md)
 - [Системная инструкция](prompts/system_prompt.txt)
 - [Руководство по поиску](docs/retrieval_guide.md)

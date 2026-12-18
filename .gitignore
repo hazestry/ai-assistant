@@ -6,3 +6,5 @@ __pycache__/
 .pytest_cache/
 # Сгенерированный векторный индекс FAISS
 data/vector_index/
+.venv-codespaces/
+.codespaces-cache/
