@@ -1,0 +1,84 @@
+from pathlib import Path
+import logging
+import re
+from collections import OrderedDict
+from tempfile import TemporaryDirectory
+import unittest
+from unittest.mock import Mock
+
+from bot import configure_logging, process_vk_message
+from fact_answers import compact_fact_context, find_direct_answer
+
+
+class DirectFactsTests(unittest.TestCase):
+    def test_library_name_and_hours_come_from_matching_card(self):
+        card = {
+            "text": "Библиотечно-информационный комплекс\nДиректор: Тестова Анна Петровна.\nГрафик работы: пн-чт 8:00–17:00.",
+            "source": "https://example.org/library",
+        }
+        other = {"text": "Институт\nДиректор: Другов Иван Петрович.", "source": "https://example.org/other"}
+        result, source = find_direct_answer(
+            "Кто является директором Библиотечно-информационного комплекса (БИК)?", [other, card]
+        )
+        self.assertIn("Тестова Анна Петровна", result)
+        self.assertIs(source, card)
+        self.assertIn("8:00–17:00", find_direct_answer("Каков график работы директора БИК?", [card])[0])
+
+    def test_conflicting_campus_cards_do_not_give_a_direct_answer(self):
+        cards = [
+            {"text": "Студенческий городок\nДиректор: Тестов Иван Петрович.", "source": "https://example.org/one"},
+            {"text": "Студенческий городок и общежития\nДругов Иван Петрович\nдиректор студенческого городка",
+             "source": "https://example.org/two"},
+        ]
+        self.assertIsNone(find_direct_answer("Кто директор студенческого городка МГТУ?", cards))
+
+    def test_schedule_link_requires_the_official_service_and_instructions(self):
+        text = "Поле «Группа или имя преподавателя». Сервис открывается без авторизации."
+        q = "Как посмотреть расписание пар своей группы без входа на портал?"
+        self.assertIsNone(find_direct_answer(q, [{"text": text, "source": "https://example.org"}]))
+        self.assertIn("https://timetable.magtu.ru/", find_direct_answer(
+            q, [{"text": text, "source": "https://timetable.magtu.ru/"}]
+        )[0])
+
+    def test_compact_context_only_for_confirmed_single_address(self):
+        address = {"text": "Адрес Отдела практик: ул. Пример, 1."}
+        other = {"text": "Порядок согласования практики."}
+        chunks = [other, address]
+        self.assertEqual(compact_fact_context("Где расположен Отдел практик МГТУ?", chunks), [address])
+        self.assertIs(compact_fact_context("Где отдел практик и как согласовать договор?", chunks), chunks)
+        conflict = chunks + [{"text": "Адрес Отдела практик: ул. Пример, 2."}]
+        self.assertIs(compact_fact_context("Где расположен Отдел практик МГТУ?", conflict), conflict)
+
+
+class FileLogTests(unittest.TestCase):
+    def test_stages_share_request_id_without_message_contents(self):
+        root = logging.getLogger()
+        old_level = root.level
+        old_handlers = list(root.handlers)
+        old_formatters = [handler.formatter for handler in old_handlers]
+        with TemporaryDirectory() as tmp:
+            path = Path(tmp) / "vk-bot.log"
+            try:
+                root.setLevel(logging.INFO)
+                configure_logging(path)
+                configure_logging(path)
+                process_vk_message(
+                    {"id": 123, "peer_id": 456, "text": "PRIVATE_QUESTION"},
+                    lambda text: "PRIVATE_ANSWER",
+                    Mock(return_value=789),
+                    OrderedDict(),
+                )
+            finally:
+                for handler in list(root.handlers):
+                    if handler not in old_handlers:
+                        root.removeHandler(handler)
+                        handler.close()
+                root.setLevel(old_level)
+                for handler, formatter in zip(old_handlers, old_formatters):
+                    handler.setFormatter(formatter)
+            log = path.read_text(encoding="utf8")
+            ids = re.findall(r"request_id=([0-9a-f]+)", log)
+            self.assertEqual(len(ids), 3)
+            self.assertEqual(len(set(ids)), 1)
+            self.assertRegex(log, r"stage=sent .*duration_ms=")
+            self.assertNotIn("PRIVATE_", log)

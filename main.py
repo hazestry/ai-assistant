@@ -1,13 +1,11 @@
 """Точка входа VK-ассистента."""
 import logging
 from config import load_config
-from bot import make_answerer, run_bot, StageFormatter
+from bot import configure_logging, make_answerer, run_bot
 
 def main():
-    logging.basicConfig(level=logging.INFO, format="%(levelname)s: %(message)s")
-    for handler in logging.getLogger().handlers:
-        handler.setFormatter(StageFormatter("%(asctime)s %(levelname)s %(message)s"))
     try:
+        configure_logging()
         config = load_config()
         answerer = make_answerer(config.top_k, cache_ttl=config.answer_cache_ttl)
     except Exception:

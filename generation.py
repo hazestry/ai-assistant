@@ -1,13 +1,17 @@
 import json
+import logging
 import os
 import re
 from pathlib import Path
 
 from dotenv import load_dotenv
 from contact_answers import check_contact_question
+from fact_answers import compact_fact_context, find_direct_answer
 from room_notation import requested_room_suffix, room_suffix_meaning
 
 from llm import generate_text, LLMError
+
+logger = logging.getLogger(__name__)
 
 
 load_dotenv()
@@ -892,6 +896,12 @@ def generate_answer(question, retrieved_chunks):
 
 
 
+    if precheck_answer is None:
+        fact = find_direct_answer(question, chunks)
+        if fact is not None:
+            logger.info("Ответ по справочному фрагменту", extra={"stage": "direct", "chunk_count": 1})
+            precheck_answer = _service_result(*fact)
+
     if isinstance(precheck_answer, dict):
         precheck_sources = precheck_answer.get("sources", [])
 
@@ -925,7 +935,8 @@ def generate_answer(question, retrieved_chunks):
         hint in question.lower()
         for hint in ("ссылк", "сайт", "портал", "сервис", "онлайн", "где посмотр", "как посмотр")
     )
-    context, sources = build_context(chunks, include_source_urls=asks_for_link)
+    context_chunks = compact_fact_context(question, chunks)
+    context, sources = build_context(context_chunks, include_source_urls=asks_for_link)
 
     if not context.strip():
         return {
@@ -936,6 +947,7 @@ def generate_answer(question, retrieved_chunks):
 
     system_prompt = load_system_prompt()
 
+    logger.info("Контекст подготовлен", extra={"stage": "context", "chunk_count": len(context_chunks)})
     user_prompt = f"Вопрос: {question}\n\nФрагменты базы знаний:\n{context}"
 
     try:

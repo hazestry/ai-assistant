@@ -5,6 +5,7 @@ from lexical_search import create_lexical_index, lexical_search
 from embeddings import create_embeddings
 from query_processing import normalize_query
 from room_notation import requested_room_suffix, room_suffix_meaning
+from fact_answers import DIRECTORY_ENTITIES
 
 
 # Константа метода объединения результатов RRF
@@ -121,10 +122,6 @@ PRACTICE_OFFICE_DETAILS = (
 )
 
 
-DIRECTORY_ENTITIES = {
-    "library_director": r"\b(?:бик|библиотечно[\s-]+информационн\w*\s+комплекс\w*)\b",
-    "campus_director": r"\b(?:студгород\w*|студенческ\w*\s+город(?:ок|ка|ку|ке|ком))\b",
-}
 DIRECTOR_TITLE = r"\bдиректор(?:а|у|е|ом)?\b"
 DIRECTOR_CARD = r"(?m)^[ \t]*(?:директор\s*:|директор\s+(?:студгород\w*|студенческ\w*\s+городка)\s*$)"
 DIRECTORY_CONTACT = r"\b(?:телефон|адрес|ауд|каб|график|режим)\b|(?:e-mail|@|\+7\s*\()"

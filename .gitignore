@@ -8,3 +8,4 @@ __pycache__/
 data/vector_index/
 .venv-codespaces/
 .codespaces-cache/
+/logs/

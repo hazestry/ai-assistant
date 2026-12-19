@@ -2,10 +2,15 @@
 import logging
 import time
 from collections import OrderedDict
+from contextvars import ContextVar
+from logging.handlers import RotatingFileHandler
+from pathlib import Path
+from uuid import uuid4
 
 from vk_formatting import clean_vk_text, format_generation_result, split_vk_message
 
 logger = logging.getLogger(__name__)
+request_id = ContextVar("vk_request_id", default=None)
 WELCOME = ("Привет! Я 404 — справочный ассистент МГТУ им. Г. И. Носова. "
            "Задайте вопрос об университете.")
 UNAVAILABLE = "Сервис временно недоступен. Попробуйте позже."
@@ -69,13 +74,39 @@ class AnswerCache:
 class StageFormatter(logging.Formatter):
     def format(self, record):
         line = super().format(record)
-        fields = []
+        trace = request_id.get()
+        fields = [f"request_id={trace}"] if trace else []
         for name in ("stage", "incoming_id", "outgoing_id", "chunk_count", "answer_status"):
             if hasattr(record, name):
                 fields.append(f"{name}={getattr(record, name)}")
         if hasattr(record, "duration_ms"):
             fields.append(f"duration_ms={record.duration_ms:.2f}")
         return line + (" [" + " ".join(fields) + "]" if fields else "")
+
+
+def configure_logging(log_path=None):
+    """Записывает технические этапы VK в ограниченный по размеру журнал."""
+    logging.basicConfig(level=logging.INFO)
+    root = logging.getLogger()
+    formatter = StageFormatter("%(asctime)s %(levelname)s %(message)s")
+    log_path = (Path(log_path).resolve() if log_path is not None else
+                Path(__file__).resolve().parent / "logs" / "vk-bot.log")
+    log_path.parent.mkdir(parents=True, exist_ok=True)
+    for handler in root.handlers:
+        handler.setFormatter(formatter)
+        if isinstance(handler, RotatingFileHandler) and Path(handler.baseFilename) == log_path:
+            return
+    file_handler = RotatingFileHandler(
+        log_path, maxBytes=1024 * 1024, backupCount=3, encoding="utf-8"
+    )
+    file_handler.setFormatter(formatter)
+    # В файл идут только структурированные этапы без текста сообщений и трассировок.
+    file_handler.addFilter(
+        lambda record: record.name in {"bot", "generation"}
+        and hasattr(record, "stage")
+        and not record.exc_info
+    )
+    root.addHandler(file_handler)
 
 
 def process_vk_message(message, answerer, send, delivered):
@@ -89,18 +120,28 @@ def process_vk_message(message, answerer, send, delivered):
     if incoming_id and key in delivered:
         logger.info("Повторное событие VK пропущено", extra={"stage": "duplicate", "incoming_id": incoming_id})
         return False
-    started = time.perf_counter()
-    logger.info("Получено событие message_new", extra={"stage": "received", "incoming_id": incoming_id})
-    answer = handle_message(message.get("text"), answerer)
-    for part in split_vk_message(answer):
-        outgoing_id = send(message["peer_id"], part)
-        logger.info("Ответ принят VK", extra={"stage": "sent", "incoming_id": incoming_id, "outgoing_id": outgoing_id})
-    if incoming_id:
-        delivered[key] = True
-        while len(delivered) > 512:
-            delivered.popitem(last=False)
-    logger.info("Обработка сообщения завершена", extra={"stage": "completed", "incoming_id": incoming_id, "duration_ms": (time.perf_counter() - started) * 1000})
-    return True
+    trace_token = request_id.set(uuid4().hex[:12])
+    try:
+        started = time.perf_counter()
+        logger.info("Получено событие message_new", extra={"stage": "received", "incoming_id": incoming_id})
+        answer = handle_message(message.get("text"), answerer)
+        for part in split_vk_message(answer):
+            send_started = time.perf_counter()
+            outgoing_id = send(message["peer_id"], part)
+            logger.info(
+                "Ответ принят VK",
+                extra={"stage": "sent", "incoming_id": incoming_id, "outgoing_id": outgoing_id,
+                       "duration_ms": (time.perf_counter() - send_started) * 1000},
+            )
+        if incoming_id:
+            delivered[key] = True
+            while len(delivered) > 512:
+                delivered.popitem(last=False)
+        logger.info("Обработка сообщения завершена", extra={"stage": "completed", "incoming_id": incoming_id, "duration_ms": (time.perf_counter() - started) * 1000})
+        return True
+    finally:
+        request_id.reset(trace_token)
+
 
 def handle_message(text, answerer):
     question = (text or "").strip()
