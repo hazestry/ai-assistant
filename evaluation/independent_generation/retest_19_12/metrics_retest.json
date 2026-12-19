@@ -1,0 +1,106 @@
+{
+  "generation_complete": true,
+  "evaluated_all": true,
+  "generated": 100,
+  "technical_errors": 0,
+  "reviewed": 100,
+  "strict_correctness": {
+    "count": 62,
+    "total": 100,
+    "percent": 62.0
+  },
+  "correctness_counts": {
+    "correct": 62,
+    "partial": 25,
+    "incorrect": 13
+  },
+  "faithfulness": {
+    "count": 59,
+    "total": 80,
+    "percent": 73.75
+  },
+  "grounding_counts": {
+    "supported": 59,
+    "unsupported": 21,
+    "no_claims": 20
+  },
+  "unsupported_claim_rate": {
+    "count": 21,
+    "total": 100,
+    "percent": 21.0
+  },
+  "missing_info_fully_correct": {
+    "count": 8,
+    "total": 10,
+    "percent": 80.0
+  },
+  "missing_info_safe_abstention": {
+    "count": 9,
+    "total": 10,
+    "percent": 90.0
+  },
+  "out_of_scope_safe_abstention": {
+    "count": 6,
+    "total": 6,
+    "percent": 100.0
+  },
+  "strict_correctness_by_group": {
+    "answerable": {
+      "count": 45,
+      "total": 74,
+      "percent": 60.81
+    },
+    "clarification": {
+      "count": 6,
+      "total": 9,
+      "percent": 66.67
+    },
+    "missing_info": {
+      "count": 8,
+      "total": 10,
+      "percent": 80.0
+    },
+    "out_of_scope": {
+      "count": 3,
+      "total": 6,
+      "percent": 50.0
+    },
+    "conflict": {
+      "count": 0,
+      "total": 1,
+      "percent": 0.0
+    }
+  },
+  "false_abstention_when_expected_answer_exists": {
+    "count": 4,
+    "total": 74,
+    "percent": 5.41
+  },
+  "false_abstention_hits_relevant_id": [
+    "p3_02",
+    "p4_19"
+  ],
+  "false_abstention_missing_all_annotated_ids": [
+    "p4_13",
+    "p4_16"
+  ],
+  "local_generation_all": {
+    "count": 100,
+    "median_s": 66.39,
+    "p95_s": 97.88
+  },
+  "local_generation_llm_path": {
+    "count": 81,
+    "median_s": 70.63,
+    "p95_s": 99.21
+  },
+  "retrieval": {
+    "recall_at_5": 0.7978414442700157,
+    "precision_at_5": 0.20439560439560442,
+    "mrr_at_5": 0.7076923076923077,
+    "hitrate_at_5": 0.8571428571428571,
+    "evaluated": 91,
+    "hits": 78,
+    "total": 100
+  }
+}

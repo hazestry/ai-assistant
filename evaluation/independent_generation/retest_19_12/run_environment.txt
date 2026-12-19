@@ -1,0 +1,29 @@
+macOS-26.5.2-x86_64-i386-64bit
+torch 2.2.2
+numpy 1.26.4
+sentence-transformers 3.0.1
+transformers 4.41.2
+faiss-cpu 1.8.0
+rank-bm25 0.2.2
+requests 2.32.5
+top_k=5, qwen2.5:3b, temperature=0.1, num_ctx=4096, num_predict=500, MIN_RELEVANCE_SCORE unset, no VK API or answer cache
+  Model
+    architecture        qwen2          
+    parameters          3.1B           
+    context length      32768          
+    embedding length    2048           
+    quantization        Q4_K_M         
+    template source     go_template    
+
+  Capabilities
+    completion    
+    tools         
+
+  System
+    You are Qwen, created by Alibaba Cloud. You are a helpful assistant.    
+
+  License
+    Qwen RESEARCH LICENSE AGREEMENT                                     
+    Qwen RESEARCH LICENSE AGREEMENT Release Date: September 19, 2024    
+    ...                                                                 
+
