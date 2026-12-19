@@ -7,7 +7,8 @@ from pathlib import Path
 from dotenv import load_dotenv
 from contact_answers import check_contact_question
 from dialogue import (
-    dean_address_fact, dean_location_subject, dormitory_price_conditions,
+    BED_COUNT, ROOM_AREA, ROOM_CAPACITY, ROOM_COUNT, dean_address_fact, dean_location_subject,
+    dormitory_price_conditions, dormitory_price_request,
     scholarship_amount_query, scholarship_base_fact, scholarship_clarification,
 )
 from fact_answers import (
@@ -192,6 +193,9 @@ def check_dormitory_price(question, chunks):
     study_forms, clarification = dormitory_price_conditions(question)
     if clarification:
         return _clarification_result(clarification)
+    request = dormitory_price_request(question)
+    if request is not None and request[1] == "house":
+        return _house_service_rate(request[0], chunks)
     if not study_forms:
         return None
 
@@ -219,6 +223,63 @@ def check_dormitory_price(question, chunks):
     return _service_result(
         f"Базовый тариф для студентов {label} формы обучения — {amount} ₽ за {period}.",
         chunk,
+    )
+
+
+def _house_service_rate(query, chunks):
+    """Keep room characteristics and prices together from the official table."""
+    size = ROOM_CAPACITY.search(query)
+    area = ROOM_AREA.search(query)
+    rooms = ROOM_COUNT.search(query)
+    beds = BED_COUNT.search(query)
+    low, high = int(area[1]), int(area[2] or area[1])
+    options = {}
+    for chunk in chunks:
+        heading, _, body = chunk.get("text", "").partition("\n")
+        if not chunk.get("source") or "Стоимость дополнительных услуг, при проживании в общежитии №6" not in heading:
+            continue
+        for line in body.splitlines():
+            match = re.fullmatch(
+                r"(.+?)\s+[–—-]\s+(\d[\d ]*) руб\. в месяц с человека с учётом НДС[.;]?",
+                line.strip(),
+            )
+            if not match:
+                continue
+            details, price = match.groups()
+            option_capacity = ROOM_CAPACITY.search(details)
+            option_area = ROOM_AREA.search(details)
+            if not option_capacity or option_capacity[1] != size[1] or not option_area:
+                continue
+            if not int(option_area[1]) <= low <= high <= int(option_area[2] or option_area[1]):
+                continue
+            if rooms and not re.search(rf"\b{rooms[1]}\s+комнат\w*", details):
+                continue
+            if beds and not re.search(rf"\b{beds[1]}\s+койко[-\s]мест\w*", details):
+                continue
+            options.setdefault((details, price), chunk)
+
+    if rooms and not beds:
+        room_only_options = {key: chunk for key, chunk in options.items() if not BED_COUNT.search(key[0])}
+        if room_only_options:
+            options = room_only_options
+    if not options:
+        return _service_result(
+            "В таблице Дома студента нет подтверждённой цены для такого варианта. "
+            "Уточните количество мест и площадь по договору или у администрации общежития."
+        )
+    prices_by_room = {}
+    for details, price in options:
+        prices_by_room.setdefault(details, set()).add(price)
+    if any(len(prices) > 1 for prices in prices_by_room.values()):
+        return _service_result(
+            "Для этого варианта в базе указаны разные цены. Уточните сумму у администрации Дома студента."
+        )
+    tariffs = "\n".join(f"• {details.rstrip('.')} — {price} ₽." for details, price in options)
+    return _service_result(
+        "Плата за дополнительные услуги в Доме студента, в месяц с человека с НДС.\n"
+        f"{tariffs}\n"
+        "Сумму по договору найма уточните отдельно.",
+        next(iter(options.values())),
     )
 
 

@@ -9,7 +9,7 @@ from pathlib import Path
 from uuid import uuid4
 
 from club_answers import answer_club_question, build_club_directory
-from dialogue import Dialogue
+from dialogue import Dialogue, dormitory_price_request
 from fact_answers import department_address_result, numeric_request_clarification
 from staff_answers import answer_staff_identity, build_staff_directory
 
@@ -78,6 +78,15 @@ def make_answerer(top_k=5, cache_ttl=0, *, source_buttons=False):
                 "stage": "direct", "answer_status": directory_reply["status"],
             })
             return render_reply(question, directory_reply, source_buttons)
+        price_request = dormitory_price_request(question)
+        if price_request is not None and price_request[1] == "house":
+            from generation import check_dormitory_price
+
+            result = check_dormitory_price(question, chunks)
+            logger.info("Тариф проверен по таблице Дома студента", extra={
+                "stage": "direct", "answer_status": result["status"],
+            })
+            return render_reply(question, result, source_buttons)
         started = time.perf_counter()
         found = hybrid_search(question, model, index, chunks, lexical_index, top_k=top_k)
         logger.info("Поиск завершён", extra={"stage": "retrieval", "duration_ms": (time.perf_counter() - started) * 1000, "chunk_count": len(found)})

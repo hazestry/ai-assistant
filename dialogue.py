@@ -93,6 +93,10 @@ HOUSE_ROOM_QUESTION = (
     "Какой вариант комнаты в Доме студента вы рассматриваете "
     "(количество мест и площадь)? От этого зависит тариф."
 )
+ROOM_CAPACITY = re.compile(r"\b(\d+)\s*мест\w*\b")
+ROOM_AREA = re.compile(r"\b(\d+)(?:\s*[-–—]\s*(\d+))?\s*(?:кв\.?\s*м\b|м²|м2\b)")
+ROOM_COUNT = re.compile(r"\b(\d+)\s*комнат\w*\b")
+BED_COUNT = re.compile(r"\b(\d+)\s*койко[-\s]мест\w*\b")
 
 
 def scholarship_clarification(question):
@@ -146,7 +150,7 @@ def scholarship_base_fact(question, chunks):
     return f"Базовый размер {kind} для студентов {level} — {amount} ₽ без уральского коэффициента.", chunk
 
 
-def dormitory_price_conditions(question):
+def dormitory_price_request(question):
     query = normalize_label(question)
     asks_price = re.search(
         r"\b(?:денег|стоимост\w*|стоит|цен\w*|тариф\w*|оплат\w*|плат\w*)\b"
@@ -155,15 +159,25 @@ def dormitory_price_conditions(question):
     mentions_dormitory = re.search(r"\bобщежити\w*\b|\bдом\w*\s+студент\w*\b", query)
     other_expense = re.search(r"\b(?:интернет\w*|парковк\w*|штраф\w*|пени|задолженност\w*|срок\w*)\b", query)
     if not asks_price or not mentions_dormitory or other_expense:
-        return (), None
+        return None
 
     house = r"(?:дом(?:е|а|у|ом)?\s+студент(?:а|ов)|общежити\w*\s*№?\s*6\b)"
     ordinary = re.search(r"\bобычн\w*\s+общежити\w*\b|\b(?:не(?:\s+в)?|кроме)\s+[«\"]?" + house, query)
-    if not ordinary and re.search(house, query):
-        if re.search(r"\b\d+\s*(?:мест\w*|комнат\w*|кв\.?\s*м|м²)", query):
-            return (), None
-        return (), HOUSE_ROOM_QUESTION
+    kind = "ordinary" if ordinary else "house" if re.search(house, query) else None
+    return query, kind
 
+
+def dormitory_price_conditions(question):
+    request = dormitory_price_request(question)
+    if request is None:
+        return (), None
+    query, kind = request
+    if kind == "house":
+        if not ROOM_CAPACITY.search(query) or not ROOM_AREA.search(query):
+            return (), HOUSE_ROOM_QUESTION
+        return (), None
+
+    ordinary = kind == "ordinary"
     if re.search(r"\b(?:льгот\w*|гсс|абитуриент\w*)\b|социальн\w*\s+стипенди\w*", query):
         return (), None
     study_forms = tuple(form for form in ("очн", "заочн") if re.search(rf"\b{form}\w*\b", query))
@@ -234,7 +248,9 @@ class Dialogue:
                 parts = ["дом студента" if DORM_NUMBER_SIX.fullmatch(part) else part for part in parts]
             forms = {DORM_FORM_REPLIES[part] for part in parts if part in DORM_FORM_REPLIES}
             types = {DORM_TYPE_REPLIES[part] for part in parts if part in DORM_TYPE_REPLIES}
-            room = re.match(r"\d+\s*(?:мест\w*|комнат\w*|кв\.?\s*м|м²)", label)
+            room = re.match(r"(?:(?:площадь|мест)\s+)?\d", label) and any(
+                pattern.search(label) for pattern in (ROOM_CAPACITY, ROOM_AREA, ROOM_COUNT, BED_COUNT)
+            )
             if room and awaiting == HOUSE_ROOM_QUESTION:
                 updated = f"{pending.question} Параметры комнаты: {question}."
             elif forms or types:

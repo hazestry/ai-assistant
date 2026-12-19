@@ -3,6 +3,16 @@ import unittest
 from generation import check_dormitory_price
 
 
+HOUSE_RATES = {
+    "text": "Студенческий городок и общежития — Стоимость дополнительных услуг, при проживании в общежитии №6 «Дом студента»:\n"
+            "3 места, 1 комната, 47-49 кв.м. – 5300 руб. в месяц с человека с учётом НДС;\n"
+            "2 места, 1 комната, 36-39 кв.м. – 5800 руб. в месяц с человека с учётом НДС;\n"
+            "2 места, 1 комната, 2 койко-места, 36-39 кв.м. – 12900 руб. в месяц с человека с учётом НДС.",
+    "source": "https://example.org/house",
+    "chunk_id": "house",
+}
+
+
 class DormitoryPriceTests(unittest.TestCase):
     def test_unspecified_price_asks_for_both_conditions_even_without_context(self):
         result = check_dormitory_price("Сколько мне платить за общежитие?", [])
@@ -32,6 +42,28 @@ class DormitoryPriceTests(unittest.TestCase):
     def test_house_needs_room_details(self):
         result = check_dormitory_price("Сколько стоит Дом студента?", [])
         self.assertIn("количество мест и площадь", result["answer"])
+
+    def test_house_quotes_only_matching_tiers_and_labels_additional_services(self):
+        result = check_dormitory_price("Сколько стоит Дом студента на 3 места, 48 м²?", [HOUSE_RATES])
+        self.assertIn("5300 ₽", result["answer"])
+        self.assertIn("дополнительные услуги", result["answer"])
+        self.assertNotIn("5800", result["answer"])
+        self.assertEqual(result["sources"][0]["chunk_id"], "house")
+        result = check_dormitory_price("Сколько стоит Дом студента на 2 места, 38 м²?", [HOUSE_RATES])
+        self.assertIn("5800 ₽", result["answer"])
+        self.assertIn("2 койко-места", result["answer"])
+        self.assertIn("12900 ₽", result["answer"])
+        result = check_dormitory_price("Сколько стоит Дом студента на 2 места в 1 комнате, 38 м²?", [HOUSE_RATES])
+        self.assertIn("5800 ₽", result["answer"])
+        self.assertNotIn("12900", result["answer"])
+
+    def test_house_keeps_explicit_number_of_beds_and_rejects_unknown_variant(self):
+        result = check_dormitory_price("Сколько стоит Дом студента на 2 места, 2 койко-места, 38 м²?", [HOUSE_RATES])
+        self.assertIn("12900 ₽", result["answer"])
+        self.assertNotIn("5800", result["answer"])
+        result = check_dormitory_price("Сколько стоит Дом студента на 4 места, 44 м²?", [HOUSE_RATES])
+        self.assertEqual(result["status"], "insufficient_context")
+        self.assertEqual(result["sources"], [])
 
     def test_other_dormitory_questions_keep_existing_routing(self):
         for query in (
