@@ -1809,11 +1809,17 @@
 
 ### 3.2.2. Куда обратиться по вопросам практики: вуз и колледж
 
+#### Отдел практик для студентов вуза
+
 - **Студенты вуза:** Отдел практик учебно-методического управления помогает с организацией практики и согласованием договоров с организациями.
 
 - **Адрес Отдела практик:** пр. Карла Маркса, 45/2, каб. 206.
 
 - **Телефон и почта Отдела практик:** +7 (3519) 29-84-65; praktika@magtu.ru.
+
+Источники: [Отдел практик МГТУ](https://magtu.ru/sveden/struct/strukturnye-podrazdeleniya/upravleniya/uchebno-metodicheskoe-upravlenie/otdel-practic.html); [Центр карьеры: телефон и почта](https://career.magtu.ru/o-nas/). Дата обращения: 19.12.2026.
+
+#### Отдел практической подготовки колледжа
 
 - **Студенты Многопрофильного колледжа:** Отдел практической подготовки, ул. Грязнова, 36, ауд. А104.
 
@@ -1821,7 +1827,7 @@
 
 - **Часы приёма в колледже:** четверг, 16:00–17:00.
 
-Источники: [Отдел практик МГТУ](https://magtu.ru/sveden/struct/strukturnye-podrazdeleniya/upravleniya/uchebno-metodicheskoe-upravlenie/otdel-practic.html); [Центр карьеры: контакты Отдела практик](https://career.magtu.ru/o-nas/); [Отдел практической подготовки колледжа](https://www.ojs.magtu.ru/sveden/struct/mnogoprofilnyj-kolledzh/struktura-kolledzha/otdel-prakticheskoj-podgotovki.html). Дата обращения: 09.12.2026.
+Источник: [Отдел практической подготовки колледжа](https://www.kolokoltsev.magtu.ru/sveden/struct/mnogoprofilnyj-kolledzh/struktura-kolledzha/otdel-prakticheskoj-podgotovki.html). Дата обращения: 19.12.2026.
 
 ### 3.2.3. Примеры баз практики по направлениям
 

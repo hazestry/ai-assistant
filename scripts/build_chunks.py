@@ -203,8 +203,6 @@ def primary_source(block, source_lines, text):
             return next((url for url in targets if "kafedry-napravlenie-avtomatizirovannye-sistemy" in url), targets[0])
         if "металлургические предприятия" in text:
             return next((url for url in targets if "institut-metallurgii" in url), targets[0])
-    if section == "3.2.2" and "колледж" in text.lower():
-        return next((url for url in targets if re.search(r"kolledzh|prakticheskoj-podgotovki", url)), targets[0])
     if section == "1.3.3" and "\nЭтаж:" in text:
         return "http://campus.magtu.ru/img/map.jpg"
     if targets:
