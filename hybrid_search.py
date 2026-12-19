@@ -16,6 +16,10 @@ CANDIDATES = 20
 # о руководстве учебных подразделений
 ADMIN_CANDIDATES = 50
 
+# Расширенная выдача для отдельных справочных запросов:
+# релевантные документы могут не попасть в первые 20 кандидатов.
+SPECIAL_CANDIDATES = 50
+
 # Признаки административных подразделений
 ADMIN_PATTERN = r"\b(?:дирекци\w*|деканат\w*|директор\w*|декан\w*)\b"
 
@@ -96,6 +100,143 @@ def matches_entity(chunk, entities):
     return False
 
 
+# Признаки задержки выплаты (как в вопросе, так и в документе)
+PAYMENT_DELAY_PATTERN = (
+    r"\b(?:не\s+(?:приш\w*|поступ\w*|начисл\w*|перечисл\w*|"
+    r"выплат\w*|получ\w*)|задерж\w*|невыплат\w*|"
+    r"непоступлен\w*)\b"
+)
+
+# Название отдельного общежития во всех основных падежах
+STUDENT_HOUSE_PATTERN = r'\bдом(?:а|е|у|ом)?\s+студент(?:а|ов)\b'
+
+
+# Определяем отдельные типы запросов, требующие уточнения выдачи
+def detect_special_intent(query):
+
+    text = normalize_query(query).lower().replace("ё", "е")
+
+    # Вопрос о задержке стипендии, а не об условиях назначения.
+    if "стипенди" in text and re.search(PAYMENT_DELAY_PATTERN, text):
+        return "scholarship_delay"
+
+    # Вопрос о просмотре обычного расписания занятий.
+    # Не смешиваем его с экзаменами, звонками, ошибками и графиком года.
+    schedule_query = (
+        "расписани" in text
+        and bool(re.search(
+            r"\b(?:где|посмотр\w*|найти|найду|узна\w*|откр\w*|"
+            r"покаж\w*|провер\w*)\b", text
+        ))
+        and not bool(re.search(
+            r"\b(?:экзамен\w*|зачет\w*|сесси\w*|гиа|звонк\w*|"
+            r"пересдач\w*|календар\w*|каникул\w*|практик\w*|"
+            r"ошиб\w*|парол\w*|шифр\w*)\b", text
+        ))
+    )
+
+    if schedule_query:
+        return "class_schedule"
+
+    # Пользователь спрашивает о стоимости проживания и явно
+    # исключает «Дом студента» из подходящих вариантов.
+    excludes_student_house = bool(re.search(
+        r'\b(?:не\s+(?:в\s+)?|кроме\s+|за\s+исключением\s+)'
+        r'[«"“]?\s*' + STUDENT_HOUSE_PATTERN,
+        text
+    ))
+
+    if (
+        "общежити" in text
+        and bool(re.search(
+            r"\b(?:стоим\w*|цен\w*|тариф\w*|сколько|"
+            r"плат\w*|оплат\w*)\b", text
+        ))
+        and excludes_student_house
+    ):
+        return "ordinary_dormitory"
+
+    return None
+
+
+# Уточняем порядок кандидатов по признакам их содержания.
+# Не используем фиксированные ID чанков или готовые ответы.
+def rerank_special_results(intent, results):
+
+    for chunk in results:
+
+        text = chunk["text"].lower().replace("ё", "е")
+        title = chunk.get("title", "").lower()
+        score = chunk["rrf_score"]
+
+        if intent == "scholarship_delay":
+
+            # Важны документы именно о задержке выплаты стипендии.
+            is_scholarship = "стипенди" in title + " " + text
+            has_delay = bool(re.search(PAYMENT_DELAY_PATTERN, text))
+            has_contact = bool(re.search(
+                r"\b(?:обрат\w*|напис\w*|позвон\w*|"
+                r"связ\w*|контакт\w*|телефон\w*)\b", text
+            ))
+
+            if is_scholarship and has_delay:
+                score += 0.045
+
+                if has_contact:
+                    score += 0.015
+
+        elif intent == "class_schedule":
+
+            # Приоритет инструкции по поиску расписания группы,
+            # а не общего календарного графика или времени звонков.
+            has_schedule = "расписани" in title + " " + text
+            has_group = bool(re.search(
+                r"\b(?:групп\w*|преподавател\w*)\b", text
+            ))
+            has_action = bool(re.search(
+                r"\b(?:введ\w*|выбер\w*|выбрат\w*)\b", text
+            ))
+
+            if has_schedule and has_group and has_action:
+                score += 0.050
+
+        elif intent == "ordinary_dormitory":
+
+            # Штрафуем специальные тарифы исключённого общежития.
+            mentions_student_house = bool(re.search(
+                STUDENT_HOUSE_PATTERN, text
+            ))
+
+            has_dormitory = "общежити" in text
+            has_tariff = bool(re.search(
+                r"\b(?:стоимост\w*|тариф\w*|плат\w*)\b", text
+            ))
+            has_study_form = bool(re.search(
+                r"\b(?:очн\w*|заочн\w*)\b", text
+            ))
+            has_amount = bool(re.search(
+                r"\d[\d\s]*(?:руб|₽)", text
+            ))
+
+            if mentions_student_house:
+                score -= 0.060
+
+            elif (
+                has_dormitory and has_tariff
+                and has_study_form and has_amount
+            ):
+                score += 0.040
+
+        # Сохраняем новую оценку отдельно от косинусного сходства.
+        chunk["rerank_score"] = float(score)
+
+    return sorted(
+        results,
+        key=lambda chunk: chunk["rerank_score"],
+        reverse=True
+    )
+
+
 # Дополнительное ранжирование поисковых результатов
 def rerank_results(query, results):
 
@@ -116,7 +257,7 @@ def rerank_results(query, results):
         query.lower()
     )
 
-        # Проверяем, спрашивает ли пользователь именно о паспортисте.
+    # Проверяем, спрашивает ли пользователь именно о паспортисте.
     # В таком случае нельзя отдавать приоритет телефонам общежитий.
     is_passport_query = bool(
         re.search(r"\bпаспортист\w*\b", query.lower())
@@ -176,7 +317,7 @@ def rerank_results(query, results):
             reverse=True
         )
 
-        # --------------------------------------------------
+    # --------------------------------------------------
     # Дополнительное ранжирование вопросов о пересдачах
     # --------------------------------------------------
 
@@ -244,6 +385,13 @@ def rerank_results(query, results):
             reverse=True
         )
     
+    # Проверяем дополнительные справочные намерения.
+    # Предыдущие правила общежитий и пересдач остаются приоритетными.
+    special_intent = detect_special_intent(query)
+
+    if special_intent:
+        return rerank_special_results(special_intent, results)
+
     # Для остальных обычных запросов сохраняем порядок RRF.
     if not is_admin_query(query):
         return results
@@ -370,13 +518,14 @@ def hybrid_search(
             "Количество результатов должно быть больше нуля"
         )
 
-    # Для административных запросов расширяем
-    # количество поисковых кандидатов
-    candidates = (
-        ADMIN_CANDIDATES
-        if is_admin_query(query)
-        else CANDIDATES
-    )
+    # Расширяем выдачу только для административных запросов
+    # и отдельных справочных намерений.
+    if is_admin_query(query):
+        candidates = max(ADMIN_CANDIDATES, top_k)
+    elif detect_special_intent(query):
+        candidates = max(SPECIAL_CANDIDATES, top_k)
+    else:
+        candidates = max(CANDIDATES, top_k)
 
     # Получаем результаты семантического поиска
     semantic_results = search(
