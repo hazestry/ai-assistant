@@ -4,6 +4,7 @@ from retrieval import initialize_retrieval, search
 from lexical_search import create_lexical_index, lexical_search
 from embeddings import create_embeddings
 from query_processing import normalize_query
+from room_notation import requested_room_suffix, room_suffix_meaning
 
 
 # Константа метода объединения результатов RRF
@@ -133,6 +134,9 @@ DIRECTORY_HOURS = r"\b(?:график|режим)\s+(?:работы|приема
 # Определяем отдельные типы запросов, требующие уточнения выдачи
 def detect_special_intent(query):
 
+    if requested_room_suffix(query):
+        return "room_suffix"
+
     text = normalize_query(query).lower().replace("ё", "е")
 
     practice_offices = [
@@ -196,6 +200,14 @@ def detect_special_intent(query):
 # Уточняем порядок кандидатов по признакам их содержания.
 # Не используем фиксированные ID чанков или готовые ответы.
 def rerank_special_results(intent, results, query=''):
+
+    if intent == "room_suffix":
+        symbol = requested_room_suffix(query)
+        return sorted(
+            results,
+            key=lambda chunk: bool(room_suffix_meaning(symbol, chunk["text"])),
+            reverse=True,
+        )
 
     for chunk in results:
 

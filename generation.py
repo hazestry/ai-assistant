@@ -5,6 +5,7 @@ from pathlib import Path
 
 from dotenv import load_dotenv
 from contact_answers import check_contact_question
+from room_notation import requested_room_suffix, room_suffix_meaning
 
 from llm import generate_text, LLMError
 
@@ -116,6 +117,25 @@ def check_student_service_question(question, chunks):
         f"ежемесячно с {start}-го по {end}-е число.",
         chunk,
     )
+
+
+def check_room_suffix(question, chunks):
+    symbol = requested_room_suffix(question)
+    if symbol is None:
+        return None
+
+    meanings = {}
+    for chunk in chunks:
+        meaning = room_suffix_meaning(symbol, chunk["text"])
+        if meaning:
+            meanings.setdefault(meaning, chunk)
+    if len(meanings) != 1:
+        return _service_result(
+            f"В найденных материалах нет однозначной расшифровки обозначения «{symbol}»."
+        )
+
+    meaning, chunk = next(iter(meanings.items()))
+    return _service_result(f"Буква «{symbol}» после номера аудитории означает: {meaning}.", chunk)
 
 
 def check_dormitory_price(question, chunks):
@@ -864,6 +884,8 @@ def generate_answer(question, retrieved_chunks):
     precheck_answer = check_contact_question(question, chunks)
     if precheck_answer is None:
         precheck_answer = check_student_service_question(question, chunks)
+    if precheck_answer is None:
+        precheck_answer = check_room_suffix(question, chunks)
     if precheck_answer is None:
         precheck_answer = check_question_before_generation(question, chunks)
 
