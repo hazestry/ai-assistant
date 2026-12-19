@@ -1,0 +1,143 @@
+[
+  {
+    "key": "practice_vuz",
+    "question": "Где расположен Отдел практик МГТУ?",
+    "seconds": 3.819222099991748,
+    "ollama_calls": 1,
+    "ids": [
+      "3_2_2_001",
+      "3_2_1_002",
+      "4_2_131",
+      "3_2_1_004",
+      "3_2_4_005"
+    ],
+    "text": "Отдел практик МГТУ им. Г. И. Носова расположен по адресу: пр. Карла Маркса, 45/2, каб. 206.",
+    "plain": "Отдел практик МГТУ им. Г. И. Носова расположен по адресу: пр. Карла Маркса, 45/2, каб. 206.\n\nИсточники\n• Куда обратиться по вопросам практики: вуз и колледж\nhttps://magtu.ru/sveden/struct/strukturnye-podrazdeleniya/upravleniya/uchebno-metodicheskoe-upravlenie/otdel-practic.html",
+    "keyboard": {
+      "inline": true,
+      "buttons": [
+        [
+          {
+            "action": {
+              "type": "open_link",
+              "label": "Источник: Куда обратиться по вопросам п…",
+              "link": "https://magtu.ru/sveden/struct/strukturnye-podrazdeleniya/upravleniya/uchebno-metodicheskoe-upravlenie/otdel-practic.html"
+            }
+          }
+        ]
+      ]
+    }
+  },
+  {
+    "key": "practice_college",
+    "question": "Где находится отдел практической подготовки Многопрофильного колледжа?",
+    "seconds": 3.8734494000091217,
+    "ollama_calls": 1,
+    "ids": [
+      "3_2_2_002",
+      "1_3_1_012",
+      "3_2_4_005",
+      "4_2_131",
+      "3_1_2_004"
+    ],
+    "text": "Отдел практической подготовки Многопрофильного колледжа находится по адресу: ул. Грязнова, 36, аудитория А104.",
+    "plain": "Отдел практической подготовки Многопрофильного колледжа находится по адресу: ул. Грязнова, 36, аудитория А104.\n\nИсточники\n• Куда обратиться по вопросам практики: вуз и колледж\nhttps://www.kolokoltsev.magtu.ru/sveden/struct/mnogoprofilnyj-kolledzh/struktura-kolledzha/otdel-prakticheskoj-podgotovki.html",
+    "keyboard": {
+      "inline": true,
+      "buttons": [
+        [
+          {
+            "action": {
+              "type": "open_link",
+              "label": "Источник: Куда обратиться по вопросам п…",
+              "link": "https://www.kolokoltsev.magtu.ru/sveden/struct/mnogoprofilnyj-kolledzh/struktura-kolledzha/otdel-prakticheskoj-podgotovki.html"
+            }
+          }
+        ]
+      ]
+    }
+  },
+  {
+    "key": "practice_phone",
+    "question": "Какой телефон Отдела практик МГТУ?",
+    "seconds": 0.050525099999504164,
+    "ollama_calls": 0,
+    "ids": [
+      "3_2_2_001",
+      "1_2_4_010",
+      "1_1_3_007",
+      "1_1_2_012",
+      "1_1_2_030"
+    ],
+    "text": "Телефон Отдела практик студентов вуза МГТУ: +7 (3519) 29-84-65.",
+    "plain": "Телефон Отдела практик студентов вуза МГТУ: +7 (3519) 29-84-65.\n\nИсточники\n• Куда обратиться по вопросам практики: вуз и колледж\nhttps://magtu.ru/sveden/struct/strukturnye-podrazdeleniya/upravleniya/uchebno-metodicheskoe-upravlenie/otdel-practic.html",
+    "keyboard": {
+      "inline": true,
+      "buttons": [
+        [
+          {
+            "action": {
+              "type": "open_link",
+              "label": "Источник: Куда обратиться по вопросам п…",
+              "link": "https://magtu.ru/sveden/struct/strukturnye-podrazdeleniya/upravleniya/uchebno-metodicheskoe-upravlenie/otdel-practic.html"
+            }
+          }
+        ]
+      ]
+    }
+  },
+  {
+    "key": "practice_clarify",
+    "question": "Куда мне обращаться по практике?",
+    "seconds": 0.02135509999061469,
+    "ollama_calls": 0,
+    "ids": [
+      "3_2_2_001",
+      "3_2_2_002",
+      "3_2_1_001",
+      "3_2_1_002",
+      "3_2_1_004"
+    ],
+    "text": "Уточните, пожалуйста: вы учитесь в вузе или в Многопрофильном колледже?",
+    "plain": "Уточните, пожалуйста: вы учитесь в вузе или в Многопрофильном колледже?",
+    "keyboard": null
+  },
+  {
+    "key": "stipend_delay",
+    "question": "Не пришла стипуха, кому писать?",
+    "seconds": 6.586000800001784,
+    "ollama_calls": 1,
+    "ids": [
+      "3_1_1_007",
+      "3_1_2_003",
+      "3_1_2_001",
+      "3_1_4_002",
+      "3_1_2_004"
+    ],
+    "text": "Для получения государственной социальной стипендии (ГСС) необходимо подать документы в Центр единого окна при приемной комиссии МГТУ, кабинет 6, или к социальному педагогу Многопрофильного колледжа. Важно подтвердить свое право на выплату, предоставив необходимые документы. Если стипендия не пришла, следует обратиться в Профком или PRAVOкатор.",
+    "plain": "Для получения государственной социальной стипендии (ГСС) необходимо подать документы в Центр единого окна при приемной комиссии МГТУ, кабинет 6, или к социальному педагогу Многопрофильного колледжа. Важно подтвердить свое право на выплату, предоставив необходимые документы. Если стипендия не пришла, следует обратиться в Профком или PRAVOкатор.\n\nИсточники\n• Государственная академическая стипендия (ГАС)\nhttps://www.magtu.ru/sveden/grants.html\n• Стипендии Президента, Правительства и именные стипендии\nhttps://newlms.magtu.ru/",
+    "keyboard": {
+      "inline": true,
+      "buttons": [
+        [
+          {
+            "action": {
+              "type": "open_link",
+              "label": "Источник: Государственная академическая…",
+              "link": "https://www.magtu.ru/sveden/grants.html"
+            }
+          }
+        ],
+        [
+          {
+            "action": {
+              "type": "open_link",
+              "label": "Источник: Стипендии Президента, Правите…",
+              "link": "https://newlms.magtu.ru/"
+            }
+          }
+        ]
+      ]
+    }
+  }
+]

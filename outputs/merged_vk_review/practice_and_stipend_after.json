@@ -1,0 +1,60 @@
+[
+  {
+    "key": "practice_phone",
+    "question": "Какой телефон Отдела практик МГТУ?",
+    "seconds": 0.11635589999787044,
+    "ollama_calls": 0,
+    "ids": [
+      "3_2_2_001",
+      "1_2_4_010",
+      "1_1_3_007",
+      "1_1_2_012",
+      "1_1_2_030"
+    ],
+    "text": "Телефон Отдела практик студентов вуза МГТУ: +7 (3519) 29-84-65.",
+    "plain": "Телефон Отдела практик студентов вуза МГТУ: +7 (3519) 29-84-65.\n\nИсточники\n• Отдел практик для студентов вуза\nhttps://magtu.ru/sveden/struct/strukturnye-podrazdeleniya/upravleniya/uchebno-metodicheskoe-upravlenie/otdel-practic.html",
+    "keyboard": {
+      "inline": true,
+      "buttons": [
+        [
+          {
+            "action": {
+              "type": "open_link",
+              "label": "Источник: Отдел практик для студентов в…",
+              "link": "https://magtu.ru/sveden/struct/strukturnye-podrazdeleniya/upravleniya/uchebno-metodicheskoe-upravlenie/otdel-practic.html"
+            }
+          }
+        ]
+      ]
+    }
+  },
+  {
+    "key": "stipend_delay",
+    "question": "Не пришла стипуха, кому писать?",
+    "seconds": 0.10800740000559017,
+    "ollama_calls": 0,
+    "ids": [
+      "3_1_1_007",
+      "3_1_2_003",
+      "3_1_2_001",
+      "3_1_4_002",
+      "3_1_2_004"
+    ],
+    "text": "Если стипендия не пришла, Профком рекомендует обратиться в PRAVOкатор.",
+    "plain": "Если стипендия не пришла, Профком рекомендует обратиться в PRAVOкатор.\n\nИсточники\n• Государственная академическая стипендия (ГАС)\nhttps://www.magtu.ru/sveden/grants.html",
+    "keyboard": {
+      "inline": true,
+      "buttons": [
+        [
+          {
+            "action": {
+              "type": "open_link",
+              "label": "Источник: Государственная академическая…",
+              "link": "https://www.magtu.ru/sveden/grants.html"
+            }
+          }
+        ]
+      ]
+    }
+  }
+]
