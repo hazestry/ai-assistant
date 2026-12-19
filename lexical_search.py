@@ -1,8 +1,14 @@
 import re
+from functools import lru_cache
+
 from rank_bm25 import BM25Okapi
+from snowballstemmer import stemmer
 
 from data_loader import load_chunks, prepare_texts
 from query_processing import normalize_query
+
+
+_stem_word = lru_cache(maxsize=16_000)(stemmer("russian").stemWord)
 
 
 # Разбиваем текст на отдельные слова и числа
@@ -10,7 +16,7 @@ def tokenize(text):
 
     text = text.lower().replace("ё", "е")
 
-    return re.findall(r"\w+", text)
+    return [_stem_word(word) for word in re.findall(r"\w+", text)]
 
 
 # Создаем индекс для лексического поиска
