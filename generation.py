@@ -7,6 +7,7 @@ from pathlib import Path
 from dotenv import load_dotenv
 from contact_answers import check_contact_question
 from fact_answers import compact_fact_context, find_direct_answer
+from query_processing import PAYMENT_DELAY_PATTERN, normalize_query
 from room_notation import requested_room_suffix, room_suffix_meaning
 
 from llm import generate_text, LLMError
@@ -53,8 +54,35 @@ def _service_result(answer, chunk=None):
 
 
 def check_student_service_question(question, chunks):
-    """Ground two narrow intents before falling back to text generation."""
+    """Ответы по подтверждённым сведениям о студенческих сервисах."""
     q = " ".join(question.casefold().replace("ё", "е").split())
+
+    stipend_query = normalize_query(q)
+    asks_delay_contact = (
+        re.search(r"\bстипенди\w*\b", stipend_query)
+        and re.search(PAYMENT_DELAY_PATTERN, stipend_query)
+        and re.search(
+            r"\b(?:куда|кому|к кому|с кем)(?:\s+(?:мне|теперь|нужно))?\s+"
+            r"(?:писать|написать|обращаться|обратиться|звонить|позвонить|связаться|идти)\b",
+            stipend_query,
+        )
+        and not re.search(r"\b(?:почему|взлом\w*)\b", stipend_query)
+    )
+    if asks_delay_contact:
+        for chunk in chunks:
+            if re.search(
+                r"\b(?:начисление|стипендия|выплата)\s+не\s+(?:пришл\w*|поступил\w*)"
+                r"[^.!?\n]{0,50}\bпрофком\s+(?:советует|рекомендует)\s+обратиться\s+в\s+pravoкатор\b",
+                chunk["text"],
+                flags=re.IGNORECASE,
+            ) and chunk.get("source"):
+                return _service_result(
+                    "Если стипендия не пришла, Профком рекомендует обратиться в PRAVOкатор.",
+                    chunk,
+                )
+        return _service_result(
+            "В найденных материалах нет подтверждённого контакта для случая задержки стипендии."
+        )
 
     asks_portal_recovery = (
         re.search(r"\bобразовательн\w*\s+портал\w*|\bnewlms\.magtu\.ru\b", q)
@@ -855,7 +883,7 @@ def practice_office_intent(question):
 def practice_office_records(chunks, intent):
     heading, source_suffix = PRACTICE_OFFICE_RECORDS[intent]
     return [
-        chunk for chunk in chunks
+        dict(chunk, title=heading.capitalize()) for chunk in chunks
         if chunk.get("section") == "3.2.2"
         and chunk["text"].strip().splitlines()[0].strip().casefold() == heading
         and str(chunk.get("source") or "").strip().endswith(source_suffix)

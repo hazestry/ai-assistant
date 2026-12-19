@@ -64,13 +64,39 @@ class StudentServiceRegressions(unittest.TestCase):
 
     def test_regular_rule_does_not_override_other_intents(self):
         for question in (
-            "Сколько составляет стипендия?", "Кому писать, если не пришла стипендия?",
+            "Сколько составляет стипендия?",
             "Когда выплачивают стипендию в январе?", "Когда перечислят стипендию в 2027 году?",
             "Когда выплачивают ПГАС?", "Как восстановить пароль от личной почты?",
             "Забыл пароль от образовательного портала, я преподаватель",
         ):
             with self.subTest(question=question):
                 self.assertIsNone(check_student_service_question(question, list(CHUNKS.values())))
+
+
+class ScholarshipDelayTests(unittest.TestCase):
+    question = "Не пришла стипуха, кому писать?"
+    chunk = {
+        "text": "Если начисление не пришло, Профком советует обратиться в PRAVOкатор.",
+        "source": "https://example.org/stipend",
+        "chunk_id": "delay",
+    }
+
+    def test_uses_confirmed_contact_without_recommending_new_application(self):
+        for question in (self.question, "Кому писать, если не пришла стипендия?"):
+            with self.subTest(question=question):
+                result = check_student_service_question(question, [self.chunk])
+                self.assertIn("PRAVOкатор", result["answer"])
+                self.assertEqual([s["chunk_id"] for s in result["sources"]], ["delay"])
+                self.assertNotIn("документы", result["answer"])
+
+    def test_does_not_use_contacts_from_other_scholarship_procedures(self):
+        unrelated = dict(self.chunk, text="Подача заявления на ГСС: обратиться в PRAVOкатор.")
+        result = check_student_service_question(self.question, [unrelated])
+        self.assertEqual(result["status"], "insufficient_context")
+        self.assertEqual(result["sources"], [])
+
+    def test_personal_cause_question_is_outside_this_rule(self):
+        self.assertIsNone(check_student_service_question("Почему не пришла стипендия?", [self.chunk]))
 
 
 if __name__ == "__main__":

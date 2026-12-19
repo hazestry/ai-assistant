@@ -3,7 +3,7 @@ import re
 from retrieval import initialize_retrieval, search
 from lexical_search import create_lexical_index, lexical_search
 from embeddings import create_embeddings
-from query_processing import normalize_query
+from query_processing import PAYMENT_DELAY_PATTERN, normalize_query
 from room_notation import requested_room_suffix, room_suffix_meaning
 from fact_answers import DIRECTORY_ENTITIES
 
@@ -101,13 +101,6 @@ def matches_entity(chunk, entities):
 
     return False
 
-
-# Признаки задержки выплаты (как в вопросе, так и в документе)
-PAYMENT_DELAY_PATTERN = (
-    r"\b(?:не\s+(?:приш\w*|поступ\w*|начисл\w*|перечисл\w*|"
-    r"выплат\w*|получ\w*)|задерж\w*|невыплат\w*|"
-    r"непоступлен\w*)\b"
-)
 
 # Название отдельного общежития во всех основных падежах
 STUDENT_HOUSE_PATTERN = r'\bдом(?:а|е|у|ом)?\s+студент(?:а|ов)\b'
