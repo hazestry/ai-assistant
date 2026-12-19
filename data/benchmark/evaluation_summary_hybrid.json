@@ -1,0 +1,59 @@
+{
+  "search_type": "hybrid_faiss_bm25_rrf",
+  "total_tests": 100,
+  "successful_tests": 100,
+  "errors": 0,
+  "answerable_tests": 74,
+  "answerable_status_answered": 69,
+  "unanswerable_tests": 26,
+  "unanswerable_status_insufficient_context": 21,
+  "status_counts_are_heuristic_not_expert_generation_metrics": true,
+  "top_k": 5,
+  "retrieval_checked": 91,
+  "retrieval_recall_at_k": 0.7166012558869701,
+  "retrieval_precision_at_k": 0.18241758241758227,
+  "retrieval_mrr_at_k": 0.6113553113553114,
+  "retrieval_hit_rate_at_k": 0.7802197802197802,
+  "status_by_category": {
+    "Обычные": {
+      "answered": 39,
+      "insufficient_context": 2
+    },
+    "Переформулированные": {
+      "answered": 7,
+      "insufficient_context": 1
+    },
+    "Неоднозначные": {
+      "insufficient_context": 4,
+      "answered": 2
+    },
+    "Сложные": {
+      "answered": 6
+    },
+    "Без ответа в базе": {
+      "insufficient_context": 7,
+      "answered": 1
+    },
+    "Вне компетенции": {
+      "insufficient_context": 4
+    },
+    "Недостаточные данные": {
+      "insufficient_context": 1,
+      "answered": 1
+    },
+    "unanswerable_no_info": {
+      "insufficient_context": 2
+    },
+    "out_of_scope": {
+      "insufficient_context": 2
+    },
+    "insufficient_data": {
+      "answered": 1,
+      "insufficient_context": 1
+    },
+    "answerable": {
+      "answered": 17,
+      "insufficient_context": 2
+    }
+  }
+}
