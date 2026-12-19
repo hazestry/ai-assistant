@@ -1,7 +1,9 @@
 """Точка входа VK-ассистента."""
 import logging
+import time
 from config import load_config
 from bot import configure_logging, make_answerer, run_bot
+from llm import LLMError, warm_ollama
 
 def main():
     try:
@@ -11,6 +13,16 @@ def main():
     except Exception:
         logging.exception("Не удалось запустить RAG. Проверьте модули, настройки и Ollama.")
         return 1
+    logger = logging.getLogger("bot")
+    started = time.perf_counter()
+    try:
+        if warm_ollama():
+            logger.info("Модель Ollama прогрета", extra={
+                "stage": "model_warmup",
+                "duration_ms": (time.perf_counter() - started) * 1000,
+            })
+    except LLMError:
+        logger.warning("Прогрев Ollama не удался, запуск продолжается", extra={"stage": "model_warmup_failed"})
     try:
         run_bot(config, answerer)
     except KeyboardInterrupt:

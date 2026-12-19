@@ -104,11 +104,19 @@ class CacheTests(unittest.TestCase):
         return answerer, hybrid
 
     def test_cache_hit_skips_retrieval_and_generation(self):
-        generate = Mock(return_value={'answer':'Ответ','status':'answered'})
+        generate = Mock(return_value={'answer':'Ответ','status':'answered','cacheable':True})
         answerer, hybrid = self.build_answerer(generate)
         self.assertEqual(answerer('вопрос'), answerer('вопрос'))
         generate.assert_called_once()
         hybrid.hybrid_search.assert_called_once()
+
+    def test_model_answers_are_not_cached(self):
+        generate = Mock(return_value={"answer": "Ответ модели", "status": "answered"})
+        answerer, hybrid = self.build_answerer(generate)
+        answerer("вопрос")
+        answerer("вопрос")
+        self.assertEqual(generate.call_count, 2)
+        self.assertEqual(hybrid.hybrid_search.call_count, 2)
 
     def test_clarifications_are_not_cached(self):
         generate = Mock(return_value={'answer':'Уточните институт','status':'insufficient_context'})

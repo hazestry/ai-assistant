@@ -35,8 +35,9 @@ def make_answerer(top_k=5, cache_ttl=0):
         result = generate_answer(question, found)
         logger.info("Генератор завершил обработку", extra={"stage": "generation", "duration_ms": (time.perf_counter() - started) * 1000, "answer_status": result.get("status")})
         rendered = format_generation_result(result)
-        # Не сохранять уточнения, отказы и технические ошибки.
-        if result.get("status") == "answered" and rendered:
+        # Кэш живёт вместе с загруженным экземпляром базы и настройками.
+        # Генерируемые ответы, уточнения и ошибки не сохраняются.
+        if result.get("status") == "answered" and result.get("cacheable") and rendered:
             cache.put(question, rendered)
         return rendered
     return answer

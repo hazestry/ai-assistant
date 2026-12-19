@@ -84,6 +84,7 @@ def check_contact_question(question, chunks):
     return {
         "answer": f"Телефон общежития № {dorm}: {number}.",
         "status": "answered",
+        "cacheable": bool(source),
         "sources": ([{
             "title": f"Общежитие № {dorm}",
             "source": source,

@@ -48,6 +48,7 @@ def _service_result(answer, chunk=None):
         "answer": answer,
         "status": "answered" if chunk else "insufficient_context",
         "sources": sources,
+        "cacheable": bool(sources),
     }
 
 
@@ -912,7 +913,8 @@ def generate_answer(question, retrieved_chunks):
             ),
             "raw_answer": precheck_answer["answer"],
             "sources": precheck_sources,
-            "status": precheck_answer["status"]
+            "status": precheck_answer["status"],
+            "cacheable": precheck_answer.get("cacheable", False),
         }
 
     if precheck_answer is not None:

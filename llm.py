@@ -1,5 +1,6 @@
 
 import os
+
 import requests
 
 from dotenv import load_dotenv
@@ -8,7 +9,7 @@ load_dotenv()
 
 OLLAMA_BASE_URL = os.getenv(
     "OLLAMA_BASE_URL",
-    "http://localhost:11434"
+    "http://127.0.0.1:11434"
 ).rstrip("/")
 
 OLLAMA_MODEL = os.getenv(
@@ -31,6 +32,21 @@ OLLAMA_NUM_PREDICT = int(
 OLLAMA_NUM_CTX = int(
     os.getenv("OLLAMA_NUM_CTX", "4096")
 )
+
+OLLAMA_KEEP_ALIVE = os.getenv("OLLAMA_KEEP_ALIVE", "15m")
+OLLAMA_NUM_THREAD = int(os.getenv("OLLAMA_NUM_THREAD", "0"))
+OLLAMA_PREWARM = os.getenv("OLLAMA_PREWARM", "1") == "1"
+
+
+def ollama_options():
+    options = {
+        "temperature": OLLAMA_TEMPERATURE,
+        "num_predict": OLLAMA_NUM_PREDICT,
+        "num_ctx": OLLAMA_NUM_CTX,
+    }
+    if OLLAMA_NUM_THREAD > 0:
+        options["num_thread"] = OLLAMA_NUM_THREAD
+    return options
 
 
 class LLMError(Exception):
@@ -76,6 +92,28 @@ def check_ollama():
         ) from exc
 
 
+def warm_ollama():
+    """Загрузить модель перед приёмом сообщений без генерации ответа."""
+    if not OLLAMA_PREWARM:
+        return False
+    try:
+        response = requests.post(
+            f"{OLLAMA_BASE_URL}/api/chat",
+            json={
+                "model": OLLAMA_MODEL,
+                "messages": [],
+                "stream": False,
+                "keep_alive": OLLAMA_KEEP_ALIVE,
+                "options": ollama_options(),
+            },
+            timeout=OLLAMA_TIMEOUT,
+        )
+        response.raise_for_status()
+        return True
+    except requests.RequestException as exc:
+        raise LLMError("Не удалось прогреть модель Ollama.") from exc
+
+
 def generate_text(system_prompt: str, user_prompt: str) -> str:
     """
     Отправляет системный и пользовательский промпты в Ollama
@@ -100,11 +138,8 @@ def generate_text(system_prompt: str, user_prompt: str) -> str:
             }
         ],
         "stream": False,
-        "options": {
-            "temperature": OLLAMA_TEMPERATURE,
-            "num_predict": OLLAMA_NUM_PREDICT,
-            "num_ctx": OLLAMA_NUM_CTX
-        }
+        "keep_alive": OLLAMA_KEEP_ALIVE,
+        "options": ollama_options(),
     }
 
     try:
