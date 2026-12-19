@@ -43,9 +43,17 @@ class StipendCalculatorTests(unittest.TestCase):
     def test_direct_calculator_request_does_not_call_search_or_generation(self):
         with patch("llm.check_ollama"), patch("hybrid_search.initialize_hybrid", return_value=(None, None, [], None)), \
                 patch("hybrid_search.hybrid_search", side_effect=AssertionError("Should not search")):
-            reply = make_answerer(source_buttons=True)("Где найти калькулятор стипендии?")
-        self.assertIsInstance(reply, VkSourceReply)
-        self.assertEqual([x["link"] for x in buttons(reply)], [LINK])
+            answerer = make_answerer(source_buttons=True)
+            for question in (
+                "Где найти калькулятор стипендии?",
+                "Где найти калькулятор стипендии МГТУ?",
+                "Пришли ссылку на калькулятор стипендии профкома МГТУ",
+                "Как рассчитать стипендию в МГТУ?",
+            ):
+                with self.subTest(question=question):
+                    reply = answerer(question)
+                    self.assertIsInstance(reply, VkSourceReply)
+                    self.assertEqual([x["link"] for x in buttons(reply)], [LINK])
         self.assertEqual(render_reply("ГАС", ANSWER, False).count(LINK), 1)
 
 
