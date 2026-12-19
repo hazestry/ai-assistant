@@ -28,6 +28,12 @@ OFFICE = {
     "text": "Институт гуманитарного образования — ИГО\nТелефон: +7 (3519) 22-99-61.",
     "source": "https://example.org/igo",
 }
+BIK = {
+    "chunk_id": "bik",
+    "text": "Библиотечно-информационный комплекс — БИК\n"
+            "Директор: Имя из справочника.\nТелефон: +7 (3519) 29-85-60.",
+    "source": "https://example.org/bik",
+}
 
 
 class ContactRegressions(unittest.TestCase):
@@ -65,6 +71,28 @@ class ContactRegressions(unittest.TestCase):
     def test_other_dorm(self):
         out = self.direct("Какой телефон общежития № 6?", [DORM10, DORM6])
         self.assertIn("29-85-84", out["raw_answer"])
+
+    def test_bik_director_work_phone_uses_only_the_published_card(self):
+        duplicate = dict(BIK, text=BIK["text"].replace("+7 ", ""))
+        for question in (
+            "Какой телефон у директора БИК?",
+            "Рабочий номер директора БИК",
+            "Как связаться с директором БИК?",
+        ):
+            with self.subTest(question=question):
+                out = self.direct(question, [DORM10, BIK, duplicate])
+                self.assertEqual(out["raw_answer"], "Рабочий телефон директора БИК — +7 (3519) 29-85-60.")
+                self.assertEqual([s["chunk_id"] for s in out["sources"]], ["bik"])
+
+    def test_bik_director_phone_refuses_private_missing_and_conflicting_contacts(self):
+        conflicting = dict(BIK, text=BIK["text"].replace("29-85-60", "29-85-61"))
+        private = self.direct("Какой личный телефон у директора БИК?", [BIK])
+        self.assertIn("не предоставляю", private["raw_answer"])
+        for chunks in ([DORM10], [BIK, conflicting]):
+            with self.subTest(chunks=chunks):
+                out = self.direct("Какой телефон у директора БИК?", chunks)
+                self.assertEqual(out["status"], "insufficient_context")
+                self.assertEqual(out["sources"], [])
 
     def test_missing_dorm_does_not_use_passport_office(self):
         out = self.direct("Телефон общежития 10?", [PASSPORT, DORM6])

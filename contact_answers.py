@@ -22,6 +22,52 @@ _PHONE_LINE = re.compile(
     r"[0-9]{2}[- \t]?[0-9]{2})\s*$",
     re.IGNORECASE,
 )
+_BIK = r"(?:бик|библиотечно[-\s]+информационн\w*\s+комплекс\w*)"
+_BIK_DIRECTOR_PHONE = re.compile(
+    r"(?:(?:какой\s+)?(?:рабочий\s+)?(?:телефон|номер(?:\s+телефона)?)\s+(?:у\s+)?директора"
+    r"|(?:как\s+)?(?:позвонить|дозвониться)\s+директору"
+    r"|как\s+связаться\s+с\s+директором)"
+    rf"\s+{_BIK}(?:\s+мгту)?[?.!]*"
+)
+_BIK_HEADING = re.compile(rf"{_BIK}(?:\s+[—–-]\s+бик)?")
+
+
+def _bik_director_phone(chunks):
+    candidates = {}
+    for chunk in chunks:
+        source = str(chunk.get("source") or "").strip()
+        lines = str(chunk.get("text") or "").strip().splitlines()
+        if not source or not lines or not _BIK_HEADING.fullmatch(lines[0].strip().casefold()):
+            continue
+        if not any(line.strip().casefold().startswith("директор:") for line in lines[1:]):
+            continue
+        for line in lines[1:]:
+            line = line.strip().rstrip(".")
+            if not line.casefold().startswith("телефон:"):
+                continue
+            line = re.sub(r"^телефон:\s*(?=\(\d{4}\))", "Телефон: +7 ", line, flags=re.I)
+            match = _PHONE_LINE.fullmatch(line)
+            if match:
+                digits = re.sub(r"\D", "", match[1])
+                candidates.setdefault(digits[1:], chunk)
+    if len(candidates) != 1:
+        return {
+            "answer": "В найденных материалах нет однозначно подтверждённого рабочего телефона директора БИК.",
+            "status": "insufficient_context",
+            "sources": [],
+        }
+    digits, chunk = next(iter(candidates.items()))
+    number = f"+7 ({digits[:4]}) {digits[4:6]}-{digits[6:8]}-{digits[8:]}"
+    return {
+        "answer": f"Рабочий телефон директора БИК — {number}.",
+        "status": "answered",
+        "cacheable": True,
+        "sources": [{
+            "title": "Библиотечно-информационный комплекс",
+            "source": chunk["source"],
+            "chunk_id": chunk.get("chunk_id"),
+        }],
+    }
 
 
 def check_contact_question(question, chunks):
@@ -42,6 +88,9 @@ def check_contact_question(question, chunks):
             "status": "insufficient_context",
             "sources": [],
         }
+
+    if _BIK_DIRECTOR_PHONE.fullmatch(q):
+        return _bik_director_phone(chunks)
 
     dorms = list(_DORM.finditer(q))
     if (len(dorms) != 1 or not _PHONE_QUESTION.search(q)
