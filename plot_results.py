@@ -63,7 +63,7 @@ def save_plot(filename):
 # ЗАГРУЗКА РЕЗУЛЬТАТОВ ЭКСПЕРИМЕНТОВ
 # ==================================================
 
-# Пять этапов развития поискового алгоритма
+# Шесть этапов развития поискового алгоритма
 configurations = [
     (
         "retrieval_results_baseline",
@@ -86,13 +86,18 @@ configurations = [
         "#A78BFA"
     ),
     (
-        "retrieval_results_hybrid",
+        "retrieval_results_17_12",
         "Reranking 17.12",
         "#7C3AED"
+    ),
+    (
+        "retrieval_results_hybrid",
+        "Reranking 19.12",
+        "#0F766E"
     )
 ]
 
-# Загружаем результаты всех пяти конфигураций
+# Загружаем результаты всех шести конфигураций
 summaries = [
     load_json(DATA_DIR / folder / "retrieval_summary.json")
     for folder, name, color in configurations
@@ -132,7 +137,7 @@ retrieval_results = load_jsonl(
 
 
 # ==================================================
-# ГРАФИК 1. Сравнение пяти конфигураций поиска
+# ГРАФИК 1. Сравнение шести конфигураций поиска
 # ==================================================
 
 metrics = [
@@ -150,7 +155,7 @@ metric_names = [
 ]
 
 x = np.arange(len(metrics))
-width = 0.15
+width = 0.13
 
 fig, ax = plt.subplots(figsize=(15, 8))
 
@@ -163,7 +168,7 @@ for i, summary in enumerate(summaries):
     ]
 
     bars = ax.bar(
-        x + (i - 2) * width,
+        x + (i - (len(summaries) - 1) / 2) * width,
         values,
         width,
         label=algorithms[i],
@@ -199,65 +204,45 @@ save_plot("01_algorithm_comparison.png")
 # ГРАФИК 2. Зависимость качества поиска от Top-K
 # ==================================================
 
-fig, ax = plt.subplots(figsize=(14, 8))
+# Раздельные панели делают сравнение двух метрик читаемым.
+fig, axes = plt.subplots(1, 2, figsize=(15, 7), sharey=True)
 
-# Сравниваем исходный поиск, гибридный RRF
-# и две версии дополнительного ранжирования.
-# Нормализованный поиск остается на первом графике.
-selected_indices = [0, 2, 3, 4]
+# Исходный алгоритм, RRF и две последние версии ранжирования.
+selected_indices = [0, 2, 4, 5]
 
-for i in selected_indices:
+for ax, metric, metric_name in zip(
+    axes, ["recall_at_k", "hit_rate_at_k"], ["Recall", "HitRate"]
+):
+    for i in selected_indices:
 
-    rows = top_k_results[i]
-    name = algorithms[i]
-    color = colors[i]
+        rows = top_k_results[i]
+        k_values = [row["top_k"] for row in rows]
 
-    k_values = [
-        row["top_k"] for row in rows
-    ]
+        ax.plot(
+            k_values,
+            [row[metric] * 100 for row in rows],
+            marker="o",
+            linewidth=2.8 if i == 5 else 1.8,
+            color=colors[i],
+            label=algorithms[i]
+        )
 
-    # Полнота поиска
-    ax.plot(
-        k_values,
-        [row["recall_at_k"] * 100 for row in rows],
-        marker="o",
-        linewidth=2.2,
-        linestyle="--",
-        color=color,
-        label=f"Recall — {name}"
+    # Отмечаем рекомендуемое число фрагментов.
+    ax.axvline(
+        5,
+        color="#F59E0B",
+        linestyle=":",
+        label="Top-K = 5"
     )
+    ax.set_title(metric_name, fontsize=14, fontweight="bold")
+    ax.set_xlabel("Количество возвращаемых чанков")
+    ax.set_xticks([1, 3, 5, 10])
+    ax.set_ylim(0, 100)
+    ax.grid(alpha=0.2)
+    ax.legend(loc="lower right", fontsize=9)
 
-    # Доля запросов с релевантными результатами
-    ax.plot(
-        k_values,
-        [row["hit_rate_at_k"] * 100 for row in rows],
-        marker="s",
-        linewidth=2.5,
-        color=color,
-        label=f"HitRate — {name}"
-    )
-
-# Отмечаем рекомендуемый Top-K
-ax.axvline(
-    5,
-    color="#F59E0B",
-    linestyle=":",
-    label="Рекомендуемый Top-K = 5"
-)
-
-ax.set_title(
-    "Влияние Top-K на качество поиска",
-    fontsize=16,
-    fontweight="bold",
-    pad=15
-)
-
-ax.set_xlabel("Количество возвращаемых чанков")
-ax.set_ylabel("Значение метрики, %")
-ax.set_xticks([1, 3, 5, 10])
-ax.set_ylim(0, 100)
-ax.legend(loc="lower right", fontsize=9, ncol=2)
-ax.grid(alpha=0.2)
+axes[0].set_ylabel("Значение метрики, %")
+fig.suptitle("Влияние Top-K на качество поиска", fontsize=16, fontweight="bold")
 
 save_plot("02_top_k_comparison.png")
 
@@ -498,23 +483,23 @@ speed_algorithms = [
 
 # Первые два значения загружаются из JSON.
 # Последнее значение получено при административном
-# тестировании от 17.12.2026: 30 измерений.
+# тестировании от 19.12.2026: 30 измерений.
 average_times = [
     speed_results["semantic_search"]["average_ms"],
     speed_results["hybrid_search"]["average_ms"],
-    48.24
+    47.90
 ]
 
 minimum_times = [
     speed_results["semantic_search"]["min_ms"],
     speed_results["hybrid_search"]["min_ms"],
-    32.57
+    30.76
 ]
 
 maximum_times = [
     speed_results["semantic_search"]["max_ms"],
     speed_results["hybrid_search"]["max_ms"],
-    118.25
+    101.37
 ]
 
 x = np.arange(len(speed_algorithms))
@@ -573,7 +558,7 @@ ax.set_axisbelow(True)
 ax.text(
     0.5,
     -0.15,
-    "17.12.2026: общие запросы — 10 измерений; "
+    "19.12.2026: общие запросы — по 10 измерений на алгоритм; "
     "административные — 30 измерений",
     transform=ax.transAxes,
     ha="center",
@@ -588,7 +573,7 @@ save_plot("06_search_performance.png")
 # ГРАФИК 7. Обоснование порога релевантности
 # ==================================================
 
-# Указываем два сценария, для которых
+# Указываем три сценария benchmark, для которых
 # проведена дополнительная диагностика.
 # ID используются только для анализа результатов,
 # а не для работы поискового алгоритма.
@@ -602,6 +587,11 @@ control_cases = [
         "p4_19",
         "4_2_012",
         "Телефон общежития № 10\np4_19"
+    ),
+    (
+        "p3_12",
+        "3_1_1_007",
+        "Задержка стипендии\np3_12"
     )
 ]
 
@@ -639,15 +629,21 @@ for case_id, expected_chunk_id, name in control_cases:
     case_names.append(name)
     case_scores.append(relevant_chunk["score"])
 
+# Отдельная ручная проверка от 19.12.2026, вне этого benchmark.
+# Вопрос: «Как записаться на пересдачу через портал?».
+# Найден чанк 2_2_007 на первом месте, но score ниже порога 0,30.
+case_names.append("Короткий вопрос о\nпересдаче (ручной тест)")
+case_scores.append(0.2274)
+
 x = np.arange(len(case_names))
 
-fig, ax = plt.subplots(figsize=(11, 7))
+fig, ax = plt.subplots(figsize=(13, 7))
 
 bars = ax.bar(
     x,
     case_scores,
     width=0.45,
-    color=["#2563EB", "#7C3AED"],
+    color=["#2563EB", "#2563EB", "#2563EB", "#F59E0B"],
     label="Семантическое сходство нужного чанка"
 )
 
@@ -659,7 +655,7 @@ ax.bar_label(
     fontsize=13
 )
 
-# Рекомендуемый порог сохраняет оба чанка
+# Рекомендуемый порог сохраняет три проверенных чанка benchmark
 ax.axhline(
     0.30,
     color="#16A34A",
@@ -696,12 +692,12 @@ ax.set_axisbelow(True)
 ax.text(
     0.5,
     -0.15,
-    "При пороге 0,30 оба релевантных чанка "
-    "сохраняются в контексте",
+    "Порог 0,30 сохраняет три проверенных чанка benchmark;\n"
+    "короткая формулировка о пересдаче выявляет ограничение фильтрации.",
     transform=ax.transAxes,
     ha="center",
     fontsize=11,
-    color="#15803D",
+    color="#475569",
     fontweight="bold"
 )
 
