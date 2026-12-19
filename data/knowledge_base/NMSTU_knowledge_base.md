@@ -1134,6 +1134,306 @@
 
 Официальные примеры: [состав кафедры электроснабжения промышленных предприятий](https://www.pifk.magtu.ru/sveden/struct/instituty-fakultety-kafedry/institut-energetiki-i-avtomatizirovannykh-sistem/kafedry-instituta/napravlenie-energetika/kafedra-elektrosnabzheniya-promyshlennykh-predpriyatij/sostav-kafedry.html), [расписание консультаций кафедры всеобщей истории](https://www.kolokoltsev.magtu.ru/sveden/struct/instituty-fakultety-kafedry/institut-gumanitarnogo-obrazovaniya/kafedry-igo/napravlenie-istoriya-filologiya-i-inostrannye-yazyki/kafedra-vseobshchej-istorii/расписание-консультаций-преподавателей.html), [расписание консультаций кафедры спортивного совершенствования](https://www.ojs.magtu.ru/sveden/struct/instituty-fakultety-kafedry/fakultet-fizicheskoj-kultury-i-sportivnogo-masterstva/kafedry-fakulteta-fksm/kafedra-sportivnogo-sovershenstvovaniya/raspisanie-konsultatsij-prepodavatelej.html).
 
+### 1.2.3. Ректорат МГТУ им. Г. И. Носова
+
+#### Терентьев Дмитрий Вячеславович
+
+Ректор МГТУ им. Г. И. Носова; доктор технических наук, доцент. Рабочий адрес: пр. Ленина, 38, главный корпус, ректорат. Телефон приёмной: +7 (3519) 29-84-02. Личный приём: вторник, 15:00–17:00.
+
+Источники: [страница в ректорате](https://magtu.ru/sveden/struct/rektorat/126-rektor-mgtu-im-g-i-nosova.html). Дата обращения: 19.12.2026.
+
+#### Колокольцев Валерий Михайлович
+
+Советник при ректорате МГТУ им. Г. И. Носова; доктор технических наук, профессор. Рабочий адрес: пр. Ленина, 38, главный корпус, ректорат. Телефон для связи: +7 (3519) 29-84-03, +7 (3519) 29-84-05.
+
+Источники: [страница в ректорате](https://magtu.ru/sveden/struct/rektorat/8465-sovetnik-mgtu-im-g-i-nosova.html). Дата обращения: 19.12.2026.
+
+#### Тулупов Олег Николаевич
+
+Проректор по научной и инновационной работе МГТУ им. Г. И. Носова; доктор технических наук, профессор. Рабочий адрес: пр. Ленина, 38, главный корпус, ректорат. Телефон для связи: +7 (3519) 29-84-09. Личный приём: четверг, 15:00–17:00.
+
+Источники: [страница в ректорате](https://magtu.ru/sveden/struct/rektorat/127-prorektor-prorektor-po-nauchnoj-i-innovatsionnoj-rabote-html.html). Дата обращения: 19.12.2026.
+
+#### Абдулвелеев Ильдар Равильевич
+
+Проректор по образовательной деятельности МГТУ им. Г. И. Носова; кандидат технических наук, доцент. Рабочий адрес: главный корпус, каб. 141. Телефон для связи: +7 (3519) 29-84-17, +7 (3519) 29-84-16. Личный приём: понедельник, 15:00–17:00.
+
+Источники: [страница в ректорате](https://magtu.ru/sveden/struct/rektorat/128-prorektor-po-obrazovatelnoj-deyatelnosti.html). Дата обращения: 19.12.2026.
+
+#### Муртазин Рустам Ахметрашидович
+
+Проректор по молодёжной и информационной политике МГТУ им. Г. И. Носова; кандидат педагогических наук, доцент. Рабочий адрес: пр. Ленина, 38, главный корпус, каб. 256. Телефон для связи: +7 (3519) 23-57-66. Личный приём: четверг, 15:30–17:00.
+
+Источники: [страница в ректорате](https://magtu.ru/sveden/struct/rektorat/11587-prorektor-po-informatsionnoj-i-molodezhnoj-politike.html). Дата обращения: 19.12.2026.
+
+#### Рубан Константин Алексеевич
+
+Проректор по цифровизации МГТУ им. Г. И. Носова; кандидат технических наук, доцент кафедры бизнес-информатики и информационных технологий (БИиИТ). Рабочий адрес: пр. Ленина, 38, главный корпус, ректорат. Телефон для связи: +7 (3519) 29-84-12, +7 (3519) 29-84-13. Личный приём: среда, 15:00–17:00.
+
+Источники: [страница в ректорате](https://magtu.ru/sveden/struct/rektorat/prorektor-po-tsifrovizatsii.html); [преподавательский состав БИиИТ](https://magtu.ru/sveden/struct/instituty-fakultety-kafedry/institut-energetiki-i-avtomatizirovannykh-sistem/kafedry-instituta/napravlenie-avtomatizirovannye-sistemy/kafedra-biznes-informatiki-i-informatsionnykh-tekhnologij/%D1%81%D0%BE%D1%81%D1%82%D0%B0%D0%B2-%D0%BA%D0%B0%D1%84%D0%B5%D0%B4%D1%80%D1%8B.html). Дата обращения: 19.12.2026.
+
+#### Никулина Татьяна Леонидовна
+
+Проректор по стратегическому развитию и экономике МГТУ им. Г. И. Носова. Рабочий адрес: пр. Ленина, 38, главный корпус, ректорат. Телефон для связи: +7 (3519) 29-84-09. Личный приём: среда, 15:30–17:00.
+
+Источники: [страница в ректорате](https://magtu.ru/sveden/struct/rektorat/132-prorektor-po-strategicheskomu-razvitiyu-i-ekonomike.html). Дата обращения: 19.12.2026.
+
+#### Митрофанов Виктор Валерьевич
+
+Проректор по развитию инфраструктуры МГТУ им. Г. И. Носова. Рабочий адрес: пр. Ленина, 38, главный корпус, каб. 259. Телефон для связи: +7 (3519) 29-84-07. Личный приём: среда, 15:30–17:00.
+
+Источники: [страница в ректорате](https://magtu.ru/sveden/struct/rektorat/133-prorektor-po-razvitiyu-infrastruktury.html). Дата обращения: 19.12.2026.
+
+### 1.2.4. Руководители и рабочие контакты дирекций МГТУ
+
+#### Зубков Антон Анатольевич
+
+И. о. директора. Подразделение: Институт горного дела и транспорта (ИГДиТ). Адрес: главный учебный корпус, ауд. 130. Рабочий телефон: +7 (3519) 29-84-66.
+
+Источники: [официальная структура МГТУ](https://magtu.ru/sveden/struct.html); [страница подразделения](https://magtu.ru/sveden/struct/instituty-fakultety-kafedry/institut-gornogo-dela-i-transporta.html). Дата обращения: 19.12.2026.
+
+#### Храмшин Вадим Рифхатович
+
+Директор. Подразделение: Институт энергетики и автоматизированных систем (ИЭиАС). Адрес: пр. Ленина, 38, ауд. 359. Рабочий телефон: +7 (3519) 22-17-19.
+
+Источники: [официальная структура МГТУ](https://magtu.ru/sveden/struct.html); [страница подразделения](https://magtu.ru/sveden/struct/instituty-fakultety-kafedry/institut-energetiki-i-avtomatizirovannykh-sistem.html). Дата обращения: 19.12.2026.
+
+#### Суровцов Максим Михайлович
+
+Директор. Подразделение: Институт строительства, архитектуры и искусства (ИСАиИ). Адрес: ул. Урицкого, 11; дирекция по странице института — ауд. 216. Рабочий телефон: +7 (3519) 22-03-17.
+
+Источники: [дирекция ИСАиИ](https://magtu.ru/sveden/struct/instituty-fakultety-kafedry/institut-stroitelstva-arkhitektury-i-iskusstva.html); [официальная структура МГТУ](https://magtu.ru/sveden/struct.html). Дата обращения: 19.12.2026.
+
+#### Савинов Александр Сергеевич
+
+Директор. Подразделение: Институт металлургии, машиностроения и материалообработки (ИММиМ). Адрес: пр. Ленина, 38, ауд. 273. Рабочий телефон: +7 (3519) 29-84-64.
+
+Источники: [официальная структура МГТУ](https://magtu.ru/sveden/struct.html); [страница подразделения](https://magtu.ru/sveden/struct/instituty-fakultety-kafedry/institut-metallurgii-mashinostroeniya-i-materialoobrabotki.html). Дата обращения: 19.12.2026.
+
+#### Сомова Юлия Васильевна
+
+Директор. Подразделение: Институт естествознания и стандартизации (ИЕиС). Адрес: пр. Ленина, 38: кабинет директора — ауд. 216, дирекция — ауд. 222. Рабочий телефон: +7 (3519) 29-85-06.
+
+Источники: [официальная структура МГТУ](https://magtu.ru/sveden/struct.html); [страница подразделения](https://magtu.ru/sveden/struct/instituty-fakultety-kafedry/institut-estestvoznaniya-i-standartizatsii.html). Дата обращения: 19.12.2026.
+
+#### Санникова Лилия Наилевна
+
+Директор. Подразделение: Институт гуманитарного образования (ИГО). Адрес: пр. Ленина, 26, каб. А12. Рабочий телефон: +7 (3519) 22-99-61.
+
+Источники: [официальная структура МГТУ](https://magtu.ru/sveden/struct.html); [страница подразделения](https://magtu.ru/sveden/struct/instituty-fakultety-kafedry/institut-gumanitarnogo-obrazovaniya.html). Дата обращения: 19.12.2026.
+
+#### Замбржицкая Евгения Сергеевна
+
+Директор. Подразделение: Институт экономики и управления (ИЭиУ). Адрес: пр. Ленина, 24а; кабинет директора по странице руководства ИЭиУ — ауд. 205. Рабочий телефон: +7 (3519) 22-19-94.
+
+Источники: [руководство ИЭиУ](https://magtu.ru/sveden/struct/instituty-fakultety-kafedry/institut-ekonomiki-i-upravleniya/informatsiya-o-zamestitelyakh-direktora-sekretare-instituta.html); [структура МГТУ](https://magtu.ru/sveden/struct.html). Дата обращения: 19.12.2026.
+
+#### Козлов Роман Алексеевич
+
+Декан. Подразделение: Факультет физической культуры и спортивного мастерства (ФФКиСМ). Адрес: ул. Урицкого, 11, ауд. 116. Рабочий телефон: +7 (3519) 23-71-72.
+
+Источники: [официальная структура МГТУ](https://magtu.ru/sveden/struct.html); [страница подразделения](https://magtu.ru/sveden/struct/instituty-fakultety-kafedry/fakultet-fizicheskoj-kultury-i-sportivnogo-masterstva.html). Дата обращения: 19.12.2026.
+
+#### Фридрихсон Олег Владимирович
+
+Директор. Подразделение: Институт дополнительного профессионального образования и кадрового инжиниринга «Горизонт» (ИДПО). Адрес: пр. Карла Маркса, 50, ауд. 101–103. Рабочий телефон: +7 (3519) 23-04-50.
+
+Источники: [официальная структура МГТУ](https://magtu.ru/sveden/struct.html); [страница подразделения](https://magtu.ru/sveden/struct/instituty-fakultety-kafedry/idpo-mgtu-gorizont.html). Дата обращения: 19.12.2026.
+
+#### Хамзина Диля Рашидовна
+
+Директор. Подразделение: Белорецкий филиал МГТУ. Адрес: г. Белорецк, ул. Косоротова, 6. Рабочий телефон: +7 (34792) 4-00-63.
+
+Источник: [официальная структура МГТУ](https://magtu.ru/sveden/struct.html). Дата обращения: 19.12.2026.
+
+#### Федосеева Юлия Валерьевна
+
+Директор. Подразделение: Многопрофильный колледж (МпК). Адрес: ул. Грязнова, 36, каб. А201. Рабочий телефон: +7 (3519) 38-60-66.
+
+Источники: [официальная структура МГТУ](https://magtu.ru/sveden/struct.html); [страница подразделения](https://magtu.ru/sveden/struct/mnogoprofilnyj-kolledzh.html). Дата обращения: 19.12.2026.
+
+### 1.2.5. Преподаватели кафедры бизнес-информатики и информационных технологий (БИиИТ)
+
+#### Белоусова Ирина Дмитриевна
+
+Доцент кафедры БИиИТ. Подразделение: БИиИТ, Институт энергетики и автоматизированных систем МГТУ. Примеры дисциплин: Информационные системы и технологии; Информационные технологии в образовании.
+
+Источники: [состав кафедры БИиИТ](https://magtu.ru/sveden/struct/instituty-fakultety-kafedry/institut-energetiki-i-avtomatizirovannykh-sistem/kafedry-instituta/napravlenie-avtomatizirovannye-sistemy/kafedra-biznes-informatiki-i-informatsionnykh-tekhnologij/%D1%81%D0%BE%D1%81%D1%82%D0%B0%D0%B2-%D0%BA%D0%B0%D1%84%D0%B5%D0%B4%D1%80%D1%8B.html). Дата обращения: 19.12.2026.
+
+#### Боброва Инна Игоревна
+
+Доцент кафедры БИиИТ. Подразделение: БИиИТ, Институт энергетики и автоматизированных систем МГТУ. Примеры дисциплин: Информационная безопасность в системе открытого образования; Информационная грамотность и безопасность.
+
+Источники: [состав кафедры БИиИТ](https://magtu.ru/sveden/struct/instituty-fakultety-kafedry/institut-energetiki-i-avtomatizirovannykh-sistem/kafedry-instituta/napravlenie-avtomatizirovannye-sistemy/kafedra-biznes-informatiki-i-informatsionnykh-tekhnologij/%D1%81%D0%BE%D1%81%D1%82%D0%B0%D0%B2-%D0%BA%D0%B0%D1%84%D0%B5%D0%B4%D1%80%D1%8B.html). Дата обращения: 19.12.2026.
+
+#### Гаврилова Ирина Викторовна
+
+Доцент кафедры БИиИТ. Подразделение: БИиИТ, Институт энергетики и автоматизированных систем МГТУ. Примеры дисциплин: Интеллектуальные технологии в цифровой экономике; Объектно-ориентированное программирование на C#.
+
+Источники: [состав кафедры БИиИТ](https://magtu.ru/sveden/struct/instituty-fakultety-kafedry/institut-energetiki-i-avtomatizirovannykh-sistem/kafedry-instituta/napravlenie-avtomatizirovannye-sistemy/kafedra-biznes-informatiki-i-informatsionnykh-tekhnologij/%D1%81%D0%BE%D1%81%D1%82%D0%B0%D0%B2-%D0%BA%D0%B0%D1%84%D0%B5%D0%B4%D1%80%D1%8B.html). Дата обращения: 19.12.2026.
+
+#### Гусева Елена Николаевна
+
+Доцент кафедры БИиИТ. Подразделение: БИиИТ, Институт энергетики и автоматизированных систем МГТУ. Примеры дисциплин: Интеллектуальный анализ данных; Информатика.
+
+Источники: [состав кафедры БИиИТ](https://magtu.ru/sveden/struct/instituty-fakultety-kafedry/institut-energetiki-i-avtomatizirovannykh-sistem/kafedry-instituta/napravlenie-avtomatizirovannye-sistemy/kafedra-biznes-informatiki-i-informatsionnykh-tekhnologij/%D1%81%D0%BE%D1%81%D1%82%D0%B0%D0%B2-%D0%BA%D0%B0%D1%84%D0%B5%D0%B4%D1%80%D1%8B.html). Дата обращения: 19.12.2026.
+
+#### Давлеткиреева Лилия Зайнитдиновна
+
+Доцент кафедры БИиИТ. Подразделение: БИиИТ, Институт энергетики и автоматизированных систем МГТУ. Примеры дисциплин: Инновационное предпринимательство; Информационное общество и проблемы прикладной информатики.
+
+Источники: [состав кафедры БИиИТ](https://magtu.ru/sveden/struct/instituty-fakultety-kafedry/institut-energetiki-i-avtomatizirovannykh-sistem/kafedry-instituta/napravlenie-avtomatizirovannye-sistemy/kafedra-biznes-informatiki-i-informatsionnykh-tekhnologij/%D1%81%D0%BE%D1%81%D1%82%D0%B0%D0%B2-%D0%BA%D0%B0%D1%84%D0%B5%D0%B4%D1%80%D1%8B.html). Дата обращения: 19.12.2026.
+
+#### Ефимова Ирина Юрьевна
+
+Доцент кафедры БИиИТ. Подразделение: БИиИТ, Институт энергетики и автоматизированных систем МГТУ. Примеры дисциплин: Визуализация данных; Информатика.
+
+Источники: [состав кафедры БИиИТ](https://magtu.ru/sveden/struct/instituty-fakultety-kafedry/institut-energetiki-i-avtomatizirovannykh-sistem/kafedry-instituta/napravlenie-avtomatizirovannye-sistemy/kafedra-biznes-informatiki-i-informatsionnykh-tekhnologij/%D1%81%D0%BE%D1%81%D1%82%D0%B0%D0%B2-%D0%BA%D0%B0%D1%84%D0%B5%D0%B4%D1%80%D1%8B.html). Дата обращения: 19.12.2026.
+
+#### Жунусов Ильяс Адылбекович
+
+Ассистент кафедры БИиИТ. Подразделение: БИиИТ, Институт энергетики и автоматизированных систем МГТУ. Примеры дисциплин: Мультиплеерные игры; Разработка AR/VR приложений в образовании.
+
+Источники: [состав кафедры БИиИТ](https://magtu.ru/sveden/struct/instituty-fakultety-kafedry/institut-energetiki-i-avtomatizirovannykh-sistem/kafedry-instituta/napravlenie-avtomatizirovannye-sistemy/kafedra-biznes-informatiki-i-informatsionnykh-tekhnologij/%D1%81%D0%BE%D1%81%D1%82%D0%B0%D0%B2-%D0%BA%D0%B0%D1%84%D0%B5%D0%B4%D1%80%D1%8B.html). Дата обращения: 19.12.2026.
+
+#### Журавлёва Ксения Юрьевна
+
+Ассистент кафедры БИиИТ. Подразделение: БИиИТ, Институт энергетики и автоматизированных систем МГТУ. Примеры дисциплин: Компьютерная графика и анимация; Методика организации внеурочной деятельности по информатике и ИКТ.
+
+Источники: [состав кафедры БИиИТ](https://magtu.ru/sveden/struct/instituty-fakultety-kafedry/institut-energetiki-i-avtomatizirovannykh-sistem/kafedry-instituta/napravlenie-avtomatizirovannye-sistemy/kafedra-biznes-informatiki-i-informatsionnykh-tekhnologij/%D1%81%D0%BE%D1%81%D1%82%D0%B0%D0%B2-%D0%BA%D0%B0%D1%84%D0%B5%D0%B4%D1%80%D1%8B.html). Дата обращения: 19.12.2026.
+
+#### Зиновьев Илья Евгеньевич
+
+Преподаватель кафедры БИиИТ. Подразделение: БИиИТ, Институт энергетики и автоматизированных систем МГТУ. Примеры дисциплин: Информационные технологии в образовании; Информационные технологии в управлении проектами.
+
+Источники: [состав кафедры БИиИТ](https://magtu.ru/sveden/struct/instituty-fakultety-kafedry/institut-energetiki-i-avtomatizirovannykh-sistem/kafedry-instituta/napravlenie-avtomatizirovannye-sistemy/kafedra-biznes-informatiki-i-informatsionnykh-tekhnologij/%D1%81%D0%BE%D1%81%D1%82%D0%B0%D0%B2-%D0%BA%D0%B0%D1%84%D0%B5%D0%B4%D1%80%D1%8B.html). Дата обращения: 19.12.2026.
+
+#### Карманова Екатерина Владимировна
+
+Доцент кафедры БИиИТ. Подразделение: БИиИТ, Институт энергетики и автоматизированных систем МГТУ. Примеры дисциплин: Большие данные в цифровой экономике; Обработка естественного языка.
+
+Источники: [состав кафедры БИиИТ](https://magtu.ru/sveden/struct/instituty-fakultety-kafedry/institut-energetiki-i-avtomatizirovannykh-sistem/kafedry-instituta/napravlenie-avtomatizirovannye-sistemy/kafedra-biznes-informatiki-i-informatsionnykh-tekhnologij/%D1%81%D0%BE%D1%81%D1%82%D0%B0%D0%B2-%D0%BA%D0%B0%D1%84%D0%B5%D0%B4%D1%80%D1%8B.html). Дата обращения: 19.12.2026.
+
+#### Курзаева Любовь Викторовна
+
+Доцент кафедры БИиИТ. Подразделение: БИиИТ, Институт энергетики и автоматизированных систем МГТУ. Примеры дисциплин: Мультиплеерные игры; Разработка AR/VR-приложений.
+
+Источники: [состав кафедры БИиИТ](https://magtu.ru/sveden/struct/instituty-fakultety-kafedry/institut-energetiki-i-avtomatizirovannykh-sistem/kafedry-instituta/napravlenie-avtomatizirovannye-sistemy/kafedra-biznes-informatiki-i-informatsionnykh-tekhnologij/%D1%81%D0%BE%D1%81%D1%82%D0%B0%D0%B2-%D0%BA%D0%B0%D1%84%D0%B5%D0%B4%D1%80%D1%8B.html). Дата обращения: 19.12.2026.
+
+#### Макашова Вера Николаевна
+
+Доцент кафедры БИиИТ, заместитель начальника Центра единого окна МГТУ. Подразделение: БИиИТ, Институт энергетики и автоматизированных систем МГТУ. Примеры дисциплин: Информационные системы и технологии; Информационные технологии в управлении проектами.
+
+Источники: [состав кафедры БИиИТ](https://magtu.ru/sveden/struct/instituty-fakultety-kafedry/institut-energetiki-i-avtomatizirovannykh-sistem/kafedry-instituta/napravlenie-avtomatizirovannye-sistemy/kafedra-biznes-informatiki-i-informatsionnykh-tekhnologij/%D1%81%D0%BE%D1%81%D1%82%D0%B0%D0%B2-%D0%BA%D0%B0%D1%84%D0%B5%D0%B4%D1%80%D1%8B.html). Дата обращения: 19.12.2026.
+
+#### Масленникова Ольга Евгеньевна
+
+Доцент кафедры БИиИТ. Подразделение: БИиИТ, Институт энергетики и автоматизированных систем МГТУ. Примеры дисциплин: Разработка бизнес-приложений на платформе 1С; Разработка приложений на платформе 1С.
+
+Источники: [состав кафедры БИиИТ](https://magtu.ru/sveden/struct/instituty-fakultety-kafedry/institut-energetiki-i-avtomatizirovannykh-sistem/kafedry-instituta/napravlenie-avtomatizirovannye-sistemy/kafedra-biznes-informatiki-i-informatsionnykh-tekhnologij/%D1%81%D0%BE%D1%81%D1%82%D0%B0%D0%B2-%D0%BA%D0%B0%D1%84%D0%B5%D0%B4%D1%80%D1%8B.html). Дата обращения: 19.12.2026.
+
+#### Махмутова Марина Владимировна
+
+Доцент кафедры БИиИТ. Подразделение: БИиИТ, Институт энергетики и автоматизированных систем МГТУ. Примеры дисциплин: Базы данных; Базы данных и знаний.
+
+Источники: [состав кафедры БИиИТ](https://magtu.ru/sveden/struct/instituty-fakultety-kafedry/institut-energetiki-i-avtomatizirovannykh-sistem/kafedry-instituta/napravlenie-avtomatizirovannye-sistemy/kafedra-biznes-informatiki-i-informatsionnykh-tekhnologij/%D1%81%D0%BE%D1%81%D1%82%D0%B0%D0%B2-%D0%BA%D0%B0%D1%84%D0%B5%D0%B4%D1%80%D1%8B.html). Дата обращения: 19.12.2026.
+
+#### Мовчан Ирина Николаевна
+
+Доцент кафедры БИиИТ. Подразделение: БИиИТ, Институт энергетики и автоматизированных систем МГТУ. Примеры дисциплин: Дистанционные образовательные технологии; Информационные технологии в образовании.
+
+Источники: [состав кафедры БИиИТ](https://magtu.ru/sveden/struct/instituty-fakultety-kafedry/institut-energetiki-i-avtomatizirovannykh-sistem/kafedry-instituta/napravlenie-avtomatizirovannye-sistemy/kafedra-biznes-informatiki-i-informatsionnykh-tekhnologij/%D1%81%D0%BE%D1%81%D1%82%D0%B0%D0%B2-%D0%BA%D0%B0%D1%84%D0%B5%D0%B4%D1%80%D1%8B.html). Дата обращения: 19.12.2026.
+
+#### Назарова Ольга Борисовна
+
+Доцент кафедры БИиИТ. Подразделение: БИиИТ, Институт энергетики и автоматизированных систем МГТУ. Примеры дисциплин: Методологии и технологии проектирования информационных систем; Проектирование информационных систем.
+
+Источники: [состав кафедры БИиИТ](https://magtu.ru/sveden/struct/instituty-fakultety-kafedry/institut-energetiki-i-avtomatizirovannykh-sistem/kafedry-instituta/napravlenie-avtomatizirovannye-sistemy/kafedra-biznes-informatiki-i-informatsionnykh-tekhnologij/%D1%81%D0%BE%D1%81%D1%82%D0%B0%D0%B2-%D0%BA%D0%B0%D1%84%D0%B5%D0%B4%D1%80%D1%8B.html). Дата обращения: 19.12.2026.
+
+#### Новикова Татьяна Борисовна
+
+Доцент кафедры БИиИТ. Подразделение: БИиИТ, Институт энергетики и автоматизированных систем МГТУ. Примеры дисциплин: Компьютерная графика; Компьютерная графика и анимация.
+
+Источники: [состав кафедры БИиИТ](https://magtu.ru/sveden/struct/instituty-fakultety-kafedry/institut-energetiki-i-avtomatizirovannykh-sistem/kafedry-instituta/napravlenie-avtomatizirovannye-sistemy/kafedra-biznes-informatiki-i-informatsionnykh-tekhnologij/%D1%81%D0%BE%D1%81%D1%82%D0%B0%D0%B2-%D0%BA%D0%B0%D1%84%D0%B5%D0%B4%D1%80%D1%8B.html). Дата обращения: 19.12.2026.
+
+#### Ращикулина Елена Николаевна
+
+Профессор кафедры БИиИТ. Подразделение: БИиИТ, Институт энергетики и автоматизированных систем МГТУ. Примеры дисциплин: Учебная - технологическая (проектно-технологическая).
+
+Источники: [состав кафедры БИиИТ](https://magtu.ru/sveden/struct/instituty-fakultety-kafedry/institut-energetiki-i-avtomatizirovannykh-sistem/kafedry-instituta/napravlenie-avtomatizirovannye-sistemy/kafedra-biznes-informatiki-i-informatsionnykh-tekhnologij/%D1%81%D0%BE%D1%81%D1%82%D0%B0%D0%B2-%D0%BA%D0%B0%D1%84%D0%B5%D0%B4%D1%80%D1%8B.html). Дата обращения: 19.12.2026.
+
+#### Романова Марина Викторовна
+
+Доцент кафедры БИиИТ. Подразделение: БИиИТ, Институт энергетики и автоматизированных систем МГТУ. Примеры дисциплин: Информатика; Информатика и программирование.
+
+Источники: [состав кафедры БИиИТ](https://magtu.ru/sveden/struct/instituty-fakultety-kafedry/institut-energetiki-i-avtomatizirovannykh-sistem/kafedry-instituta/napravlenie-avtomatizirovannye-sistemy/kafedra-biznes-informatiki-i-informatsionnykh-tekhnologij/%D1%81%D0%BE%D1%81%D1%82%D0%B0%D0%B2-%D0%BA%D0%B0%D1%84%D0%B5%D0%B4%D1%80%D1%8B.html). Дата обращения: 19.12.2026.
+
+#### Старков Александр Николаевич
+
+Доцент кафедры БИиИТ. Подразделение: БИиИТ, Институт энергетики и автоматизированных систем МГТУ. Примеры дисциплин: Архитектура и технологии компьютерных сетей; Вычислительные системы.
+
+Источники: [состав кафедры БИиИТ](https://magtu.ru/sveden/struct/instituty-fakultety-kafedry/institut-energetiki-i-avtomatizirovannykh-sistem/kafedry-instituta/napravlenie-avtomatizirovannye-sistemy/kafedra-biznes-informatiki-i-informatsionnykh-tekhnologij/%D1%81%D0%BE%D1%81%D1%82%D0%B0%D0%B2-%D0%BA%D0%B0%D1%84%D0%B5%D0%B4%D1%80%D1%8B.html). Дата обращения: 19.12.2026.
+
+#### Титов Вячеслав Михайлович
+
+Ассистент кафедры БИиИТ. Подразделение: БИиИТ, Институт энергетики и автоматизированных систем МГТУ. Примеры дисциплин: Базы данных; Информационная безопасность.
+
+Источники: [состав кафедры БИиИТ](https://magtu.ru/sveden/struct/instituty-fakultety-kafedry/institut-energetiki-i-avtomatizirovannykh-sistem/kafedry-instituta/napravlenie-avtomatizirovannye-sistemy/kafedra-biznes-informatiki-i-informatsionnykh-tekhnologij/%D1%81%D0%BE%D1%81%D1%82%D0%B0%D0%B2-%D0%BA%D0%B0%D1%84%D0%B5%D0%B4%D1%80%D1%8B.html). Дата обращения: 19.12.2026.
+
+#### Чернова Елена Владимировна
+
+Доцент кафедры БИиИТ. Подразделение: БИиИТ, Институт энергетики и автоматизированных систем МГТУ. Примеры дисциплин: Геймдизайн и основы игровой логики; Информационная безопасность.
+
+Источники: [состав кафедры БИиИТ](https://magtu.ru/sveden/struct/instituty-fakultety-kafedry/institut-energetiki-i-avtomatizirovannykh-sistem/kafedry-instituta/napravlenie-avtomatizirovannye-sistemy/kafedra-biznes-informatiki-i-informatsionnykh-tekhnologij/%D1%81%D0%BE%D1%81%D1%82%D0%B0%D0%B2-%D0%BA%D0%B0%D1%84%D0%B5%D0%B4%D1%80%D1%8B.html). Дата обращения: 19.12.2026.
+
+#### Чусавитина Галина Николаевна
+
+Заведующая кафедрой БИиИТ, профессор. Подразделение: БИиИТ, Институт энергетики и автоматизированных систем МГТУ. Примеры дисциплин: Теория и методология управления проектами; Управление IT-проектами.
+
+Источники: [состав кафедры БИиИТ](https://magtu.ru/sveden/struct/instituty-fakultety-kafedry/institut-energetiki-i-avtomatizirovannykh-sistem/kafedry-instituta/napravlenie-avtomatizirovannye-sistemy/kafedra-biznes-informatiki-i-informatsionnykh-tekhnologij/%D1%81%D0%BE%D1%81%D1%82%D0%B0%D0%B2-%D0%BA%D0%B0%D1%84%D0%B5%D0%B4%D1%80%D1%8B.html); [страница кафедры](https://magtu.ru/sveden/struct/instituty-fakultety-kafedry/institut-energetiki-i-avtomatizirovannykh-sistem/kafedry-instituta/napravlenie-avtomatizirovannye-sistemy/kafedra-biznes-informatiki-i-informatsionnykh-tekhnologij.html). Дата обращения: 19.12.2026.
+
+#### Акманова Зоя Сергеевна
+
+Заведующая кафедрой русского языка как иностранного, декан факультета дополнительного образования детей и взрослых, доцент кафедры БИиИТ. Подразделение: БИиИТ, Институт энергетики и автоматизированных систем МГТУ. Примеры дисциплин: Технологии искусственного интеллекта.
+
+Источники: [состав кафедры БИиИТ](https://magtu.ru/sveden/struct/instituty-fakultety-kafedry/institut-energetiki-i-avtomatizirovannykh-sistem/kafedry-instituta/napravlenie-avtomatizirovannye-sistemy/kafedra-biznes-informatiki-i-informatsionnykh-tekhnologij/%D1%81%D0%BE%D1%81%D1%82%D0%B0%D0%B2-%D0%BA%D0%B0%D1%84%D0%B5%D0%B4%D1%80%D1%8B.html). Дата обращения: 19.12.2026.
+
+#### Сапрыкина Юлия Викторовна
+
+Старший преподаватель кафедры БИиИТ. Подразделение: БИиИТ, Институт энергетики и автоматизированных систем МГТУ. Примеры дисциплин: Методика обучения основам финансовой грамотности; Основы искусственного интеллекта.
+
+Источники: [состав кафедры БИиИТ](https://magtu.ru/sveden/struct/instituty-fakultety-kafedry/institut-energetiki-i-avtomatizirovannykh-sistem/kafedry-instituta/napravlenie-avtomatizirovannye-sistemy/kafedra-biznes-informatiki-i-informatsionnykh-tekhnologij/%D1%81%D0%BE%D1%81%D1%82%D0%B0%D0%B2-%D0%BA%D0%B0%D1%84%D0%B5%D0%B4%D1%80%D1%8B.html). Дата обращения: 19.12.2026.
+
+#### Гладкова Анна Васильевна
+
+Старший преподаватель кафедры БИиИТ (по совместительству), инженер-программист УИТиАСУ. Подразделение: БИиИТ, Институт энергетики и автоматизированных систем МГТУ. Примеры дисциплин: Разработка приложений на платформе 1С; Управление и обмен данными в корпоративных информационных системах.
+
+Источники: [состав кафедры БИиИТ](https://magtu.ru/sveden/struct/instituty-fakultety-kafedry/institut-energetiki-i-avtomatizirovannykh-sistem/kafedry-instituta/napravlenie-avtomatizirovannye-sistemy/kafedra-biznes-informatiki-i-informatsionnykh-tekhnologij/%D1%81%D0%BE%D1%81%D1%82%D0%B0%D0%B2-%D0%BA%D0%B0%D1%84%D0%B5%D0%B4%D1%80%D1%8B.html). Дата обращения: 19.12.2026.
+
+#### Доколин Андрей Сергеевич
+
+Доцент кафедры БИиИТ (по совместительству). Подразделение: БИиИТ, Институт энергетики и автоматизированных систем МГТУ. Примеры дисциплин: Методика обучения информатике; Методика организации внеурочной деятельности по информатике и ИКТ.
+
+Источники: [состав кафедры БИиИТ](https://magtu.ru/sveden/struct/instituty-fakultety-kafedry/institut-energetiki-i-avtomatizirovannykh-sistem/kafedry-instituta/napravlenie-avtomatizirovannye-sistemy/kafedra-biznes-informatiki-i-informatsionnykh-tekhnologij/%D1%81%D0%BE%D1%81%D1%82%D0%B0%D0%B2-%D0%BA%D0%B0%D1%84%D0%B5%D0%B4%D1%80%D1%8B.html). Дата обращения: 19.12.2026.
+
+#### Коршунов Эдуард Николаевич
+
+Доцент кафедры БИиИТ (по совместительству). Подразделение: БИиИТ, Институт энергетики и автоматизированных систем МГТУ. Примеры дисциплин: Разработка веб-приложений; Языки и среды разработки Интернет ресурсов.
+
+Источники: [состав кафедры БИиИТ](https://magtu.ru/sveden/struct/instituty-fakultety-kafedry/institut-energetiki-i-avtomatizirovannykh-sistem/kafedry-instituta/napravlenie-avtomatizirovannye-sistemy/kafedra-biznes-informatiki-i-informatsionnykh-tekhnologij/%D1%81%D0%BE%D1%81%D1%82%D0%B0%D0%B2-%D0%BA%D0%B0%D1%84%D0%B5%D0%B4%D1%80%D1%8B.html). Дата обращения: 19.12.2026.
+
+#### Ошурков Вячеслав Александрович
+
+Доцент кафедры БИиИТ (по совместительству). Подразделение: БИиИТ, Институт энергетики и автоматизированных систем МГТУ. Примеры дисциплин: Гибкие технологии управления ИТ-проектами; Продуктовый подход в ИТ проектах.
+
+Источники: [состав кафедры БИиИТ](https://magtu.ru/sveden/struct/instituty-fakultety-kafedry/institut-energetiki-i-avtomatizirovannykh-sistem/kafedry-instituta/napravlenie-avtomatizirovannye-sistemy/kafedra-biznes-informatiki-i-informatsionnykh-tekhnologij/%D1%81%D0%BE%D1%81%D1%82%D0%B0%D0%B2-%D0%BA%D0%B0%D1%84%D0%B5%D0%B4%D1%80%D1%8B.html). Дата обращения: 19.12.2026.
+
+#### Савельева Оксана Петровна
+
+Доцент кафедры БИиИТ (по совместительству). Подразделение: БИиИТ, Институт энергетики и автоматизированных систем МГТУ. Примеры дисциплин: Методика организации внеурочной деятельности по информатике и ИКТ; Учебная - технологическая (проектно-технологическая).
+
+Источники: [состав кафедры БИиИТ](https://magtu.ru/sveden/struct/instituty-fakultety-kafedry/institut-energetiki-i-avtomatizirovannykh-sistem/kafedry-instituta/napravlenie-avtomatizirovannye-sistemy/kafedra-biznes-informatiki-i-informatsionnykh-tekhnologij/%D1%81%D0%BE%D1%81%D1%82%D0%B0%D0%B2-%D0%BA%D0%B0%D1%84%D0%B5%D0%B4%D1%80%D1%8B.html). Дата обращения: 19.12.2026.
+
 ## 1.3. Корпуса и аудитории
 
 ### 1.3.1. Адреса учебных и административных объектов
