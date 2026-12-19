@@ -3,14 +3,16 @@ import logging
 import time
 from collections import OrderedDict
 
-from vk_formatting import clean_vk_text, format_generation_result, split_vk_message
+from vk_formatting import (
+    VkSourceReply, clean_vk_text, format_generation_result, format_source_reply, split_vk_message,
+)
 
 logger = logging.getLogger(__name__)
 WELCOME = ("Привет! Я 404 — справочный ассистент МГТУ им. Г. И. Носова. "
            "Задайте вопрос об университете.")
 UNAVAILABLE = "Сервис временно недоступен. Попробуйте позже."
 
-def make_answerer(top_k=5, cache_ttl=0):
+def make_answerer(top_k=5, cache_ttl=0, *, source_buttons=False):
     from hybrid_search import initialize_hybrid, hybrid_search
     from generation import generate_answer
     from llm import check_ollama
@@ -29,7 +31,7 @@ def make_answerer(top_k=5, cache_ttl=0):
         started = time.perf_counter()
         result = generate_answer(question, found)
         logger.info("Генератор завершил обработку", extra={"stage": "generation", "duration_ms": (time.perf_counter() - started) * 1000, "answer_status": result.get("status")})
-        rendered = format_generation_result(result)
+        rendered = (format_source_reply if source_buttons else format_generation_result)(result)
         # Не сохранять уточнения, отказы и технические ошибки.
         if result.get("status") == "answered" and rendered:
             cache.put(question, rendered)
@@ -91,10 +93,26 @@ def process_vk_message(message, answerer, send, delivered):
         return False
     started = time.perf_counter()
     logger.info("Получено событие message_new", extra={"stage": "received", "incoming_id": incoming_id})
-    answer = handle_message(message.get("text"), answerer)
-    for part in split_vk_message(answer):
-        outgoing_id = send(message["peer_id"], part)
+    reply = handle_message(message.get("text"), answerer, include_buttons=True)
+    keyboard = reply.keyboard if isinstance(reply, VkSourceReply) else None
+    answer = reply.text if keyboard else reply
+    parts = split_vk_message(answer)
+
+    def log_sent(outgoing_id):
         logger.info("Ответ принят VK", extra={"stage": "sent", "incoming_id": incoming_id, "outgoing_id": outgoing_id})
+
+    for i, part in enumerate(parts):
+        if not keyboard or i != len(parts) - 1:
+            log_sent(send(message["peer_id"], part))
+            continue
+        try:
+            log_sent(send(message["peer_id"], part, keyboard=keyboard))
+        except Exception as error:
+            if not vk_rejected_keyboard(error):
+                raise
+            # This response was explicitly rejected: send the last part with plain links.
+            for fallback in split_vk_message(part + reply.source_footer):
+                log_sent(send(message["peer_id"], fallback))
     if incoming_id:
         delivered[key] = True
         while len(delivered) > 512:
@@ -102,16 +120,23 @@ def process_vk_message(message, answerer, send, delivered):
     logger.info("Обработка сообщения завершена", extra={"stage": "completed", "incoming_id": incoming_id, "duration_ms": (time.perf_counter() - started) * 1000})
     return True
 
-def handle_message(text, answerer):
+def handle_message(text, answerer, *, include_buttons=False):
     question = (text or "").strip()
     if not question or question.lower() in {"/start", "начать", "привет", "/help"}:
         return WELCOME
     try:
         answer = answerer(question)
+        if isinstance(answer, VkSourceReply):
+            return answer if include_buttons else (answer.plain_text or UNAVAILABLE)
         return clean_vk_text(answer) or UNAVAILABLE
     except Exception:
         logger.exception("Ошибка обработки запроса")
         return UNAVAILABLE
+
+def vk_rejected_keyboard(error):
+    # VK API: invalid keyboard or bot keyboard feature unavailable.
+    return getattr(error, "code", None) in (911, 912)
+
 
 def run_bot(config, answerer):
     import vk_api
@@ -121,14 +146,16 @@ def run_bot(config, answerer):
     vk = session.get_api()
     delivered = OrderedDict()
 
-    def send(peer_id, text):
+    def send(peer_id, text, *, keyboard=None):
         # Один random_id на все попытки отправки одной части.
-        random_id = get_random_id()
+        payload = {"peer_id": peer_id, "random_id": get_random_id(), "message": text}
+        if keyboard:
+            payload["keyboard"] = keyboard
         for attempt in range(3):
             try:
-                return vk.messages.send(peer_id=peer_id, random_id=random_id, message=text)
-            except Exception:
-                if attempt == 2:
+                return vk.messages.send(**payload)
+            except Exception as error:
+                if attempt == 2 or (keyboard and vk_rejected_keyboard(error)):
                     raise
                 logger.warning("Отправка VK не подтверждена, повторяем", extra={"stage": "send_retry"})
                 time.sleep(attempt + 1)

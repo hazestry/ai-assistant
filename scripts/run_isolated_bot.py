@@ -79,7 +79,7 @@ def main():
         logging.info("Файлы, импорты и конфигурация проверены. Бот не запущен.")
         return 0
     logging.info("Подготовка поиска и проверка Ollama. Дождитесь сообщения «Слушатель VK готов».")
-    answerer = make_answerer(config.top_k, cache_ttl=config.answer_cache_ttl)
+    answerer = make_answerer(config.top_k, cache_ttl=config.answer_cache_ttl, source_buttons=True)
     logging.info("Запуск без таймера. Для остановки нажмите Ctrl+C.")
     run_bot(config, answerer)
     return 0
