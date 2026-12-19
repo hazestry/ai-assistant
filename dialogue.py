@@ -48,16 +48,24 @@ def dean_address_fact(question, chunks):
     official_alias = official_alias.removesuffix(")")
     field = "Адрес деканата" if title.startswith("факультет") else "Адрес дирекции"
     addresses = {}
+    director_offices = {}
     for chunk in chunks:
         heading, _, body = chunk["text"].partition("\n")
         if not chunk.get("source") or normalize_label(heading).split(" — ")[0] != title:
             continue
-        match = re.search(rf"(?m)^{field}:\s*([^\n]+)", body)
+        match = re.search(rf"(?m)^{field}:[ \t]*([^\n]+)", body)
         if match:
             addresses.setdefault(match[1].strip().rstrip("."), chunk)
+        if field == "Адрес дирекции":
+            director_office = re.search(r"(?m)^Кабинет директора:[ \t]*([^\n]+)", body)
+            if director_office:
+                director_offices.setdefault(director_office[1].strip().rstrip("."), chunk)
     if len(addresses) == 1:
         address, chunk = next(iter(addresses.items()))
         return f"{field} {official_alias}: {address}.", chunk
+    if not addresses and len(director_offices) == 1:
+        address, chunk = next(iter(director_offices.items()))
+        return f"Кабинет директора {official_alias}: {address}.", chunk
     return None
 
 

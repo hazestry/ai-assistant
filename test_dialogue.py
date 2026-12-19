@@ -2,7 +2,7 @@ import unittest
 from collections import OrderedDict
 
 from bot import process_vk_message
-from dialogue import Dialogue
+from dialogue import Dialogue, dean_address_fact
 from generation import model_reply_parts
 
 
@@ -37,6 +37,22 @@ class DialogueTests(unittest.TestCase):
         self.assertIn("не распознал", self.message("исэии"))
         self.message("исаии")
         self.assertEqual(self.questions, ["Где находится дирекция ИСАиИ?"])
+
+    def test_ieias_uses_the_director_office_in_its_own_card(self):
+        self.message("Где деканат МГТУ?")
+        self.message("иэиас")
+        related_department = {
+            "text": "Кафедра ИЭиАС\nКабинет директора: ауд. 121.",
+            "source": "https://example.org/chair",
+        }
+        institute = {
+            "text": "Институт энергетики и автоматизированных систем — ИЭиАС\n"
+                    "Кабинет директора: пр-кт Ленина, 38, ауд. 359.",
+            "source": "https://example.org/institute",
+        }
+        answer, source = dean_address_fact(self.questions[-1], [related_department, institute])
+        self.assertEqual(answer, "Кабинет директора ИЭиАС: пр-кт Ленина, 38, ауд. 359.")
+        self.assertEqual(source, institute)
 
     def test_scholarship_keeps_type_or_level_from_original_question(self):
         self.assertIn("ВО или СПО", self.message("Сколько будет ГАС?"))
