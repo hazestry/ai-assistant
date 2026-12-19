@@ -31,6 +31,53 @@ class RefusalSourcesTests(unittest.TestCase):
                 self.assertEqual(format_generation_result(result), text)
                 self.assertEqual(format_source_reply(result), text)
 
+    def test_borscht_rejection_without_protocol_never_shows_sources(self):
+        text = "Фрагменты базы знаний не содержат рецепта борща. Они касаются университета."
+        with patch("generation.generate_text", return_value=text):
+            result = generate_answer("рецепт борща", [CHUNK])
+        self.assertEqual(result["status"], "insufficient_context")
+        self.assertEqual(format_source_reply(result), text)
+
+    def test_ollama_loose_status_and_evidence_do_not_leak_into_vk(self):
+        text = ("status:out_of_scope\nОтвет: Обратитесь за рецептом в библиотеку."
+                "\n\nПодтверждение: <evidence>1,2,3,4</evidence>")
+        with patch("generation.generate_text", return_value=text):
+            result = generate_answer("рецепт борща", [CHUNK])
+        self.assertEqual(result["status"], "out_of_scope")
+        self.assertEqual(result["sources"], [])
+        self.assertEqual(format_source_reply(result),
+                         "Я отвечаю на справочные вопросы об учёбе и студенческой жизни в МГТУ.")
+
+    def test_ollama_bare_status_and_prefixed_evidence_are_removed(self):
+        text = "Insufficient_context\n\nФрагменты базы знаний, которые подтверждают это утверждение: <evidence>1,2</evidence>"
+        with patch("generation.generate_text", return_value=text):
+            result = generate_answer("рецепт борща", [CHUNK])
+        self.assertEqual(result["status"], "insufficient_context")
+        self.assertEqual(result["sources"], [])
+        self.assertIn("нет достаточной информации", format_source_reply(result))
+        self.assertNotIn("<evidence>", format_source_reply(result))
+
+    def test_explicit_refusal_or_clarification_discards_forged_evidence(self):
+        for status in ("out_of_scope", "insufficient_context", "clarification"):
+            with self.subTest(status=status):
+                text = f"<status>{status}</status>\nПомочь с этим запросом не получится.\n<evidence>1</evidence>"
+                with patch("generation.generate_text", return_value=text):
+                    result = generate_answer("пример запроса", [CHUNK])
+                self.assertEqual(result["status"], status)
+                self.assertEqual(result["sources"], [])
+                self.assertNotIn("<status>", format_source_reply(result))
+
+    def test_llm_answer_sources_require_in_context_evidence(self):
+        other = dict(CHUNK, chunk_id="1_3_001", source="https://magtu.ru/rooms")
+        for evidence, expected in (("2,2,999", [other["source"]]), ("777", []), ("", [])):
+            with self.subTest(evidence=evidence):
+                text = f"<status>answered</status>\nАдрес опубликован. https://example.org/fake\n<evidence>{evidence}</evidence>"
+                with patch("generation.generate_text", return_value=text):
+                    result = generate_answer("пример запроса", [CHUNK, other])
+                self.assertEqual([x["source"] for x in result["sources"]], expected)
+                self.assertNotIn("example.org", format_generation_result(result))
+                self.assertNotIn("<evidence>", format_generation_result(result))
+
     def test_legacy_rejection_never_shows_a_source_in_either_vk_format(self):
         for status in ("insufficient_context", "out_of_scope", "clarification", "error"):
             for header in ("Источники", "Источники:", "**Источники:**"):
@@ -52,7 +99,7 @@ class RefusalSourcesTests(unittest.TestCase):
     def test_grounded_part_keeps_its_source_when_a_secondary_detail_is_missing(self):
         text = "Терентьев Дмитрий Вячеславович — ректор МГТУ. График приёма не упоминается в данных фрагментах."
         rector = dict(CHUNK, text=text.split(". ")[0], source="https://magtu.ru/sveden/struct/rektorat.html")
-        with patch("generation.generate_text", return_value=text):
+        with patch("generation.generate_text", return_value=f"<status>answered</status>\n{text}\n<evidence>1</evidence>"):
             result = generate_answer("Кто такой Терентьев?", [rector])
         self.assertEqual(result["status"], "answered")
         self.assertIn(rector["source"], format_generation_result(result))

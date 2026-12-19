@@ -19,11 +19,10 @@ GENERIC = CHUNKS["3_2_1_001"]
 
 class PracticeAnswerSourcesTests(unittest.TestCase):
     def assert_office_answer(self, question, target, other, address, wrong_address):
-        with patch("generation.generate_text", return_value=address) as model:
+        with patch("generation.generate_text", side_effect=AssertionError("Expected sourced address")):
             result = generate_answer(question, [other, GENERIC, target])
-        prompt = model.call_args.kwargs["user_prompt"]
-        self.assertIn(address, prompt)
-        self.assertNotIn(wrong_address, prompt)
+        self.assertIn(address, result["raw_answer"])
+        self.assertNotIn(wrong_address, result["raw_answer"])
         self.assertEqual(result["status"], "answered")
         self.assertEqual([x["chunk_id"] for x in result["sources"]], [target["chunk_id"]])
         rendered = format_generation_result(result)

@@ -797,6 +797,24 @@ def practice_office_records(chunks, intent):
     ]
 
 
+def grounded_practice_address(question, chunks, office):
+    q = question.casefold().replace("ё", "е")
+    # Leave questions about hours, phone, and links to their own handlers.
+    if not chunks or re.search(r"\b(?:телефон|контакт|почт|график|прием|ссылк|сайт|работает|позвон)\w*", q):
+        return None
+    if not re.search(r"\b(?:где|адрес|кабинет|аудитори|куда)\w*\b", q):
+        return None
+    chunk = chunks[0]
+    if office == "university":
+        address = re.search(r"(?m)^Адрес Отдела практик:\s*(.+)", chunk["text"])
+    else:
+        address = re.search(r"(?m)^Студенты Многопрофильного колледжа: Отдел практической подготовки,\s*(.+)", chunk["text"])
+    if not address:
+        return None
+    title = chunk["text"].splitlines()[0]
+    return _service_result(f"{title}: {address[1].strip().rstrip('.')}.", chunk)
+
+
 def build_context(chunks, *, include_source_urls=False):
     """Формирует текст контекста и список источников."""
     context_parts = []
@@ -831,7 +849,8 @@ def build_context(chunks, *, include_source_urls=False):
             source_item = {
                 "title": title or source,
                 "source": source,
-                "chunk_id": chunk_id
+                "chunk_id": chunk_id,
+                "context_number": number,
             }
 
             if source_item not in sources:
@@ -859,6 +878,63 @@ def format_sources(sources):
         lines.append(f"• {title}: {link}")
 
     return "\n".join(lines)
+
+
+STATUS_LINE = re.compile(
+    r"(?im)^[ \t]*(?:<status>[ \t]*|(?:status|статус)[ \t]*:[ \t]*)?"
+    r"(answered|insufficient_context|out_of_scope|clarification)[ \t]*(?:</status>)?[ \t]*$"
+)
+EVIDENCE_LINE = re.compile(
+    r"(?im)^[ \t]*(?:[^<>\r\n]{1,100}:[ \t]*)?"
+    r"<evidence>[ \t]*([\d, \t]*)</evidence>[ \t]*$"
+)
+MODEL_SOURCE_FOOTER = re.compile(r"(?im)^[ \t]*(?:\*\*)?источники?\s*:?(?:\*\*)?[ \t]*(?:\n|$)")
+ABILITY_INSTRUCTION = (
+    "Начни ответ со служебной строки <status>answered</status>, если есть подтверждённый ответ. "
+    "Иначе используй один статус: insufficient_context (нет сведений), "
+    "out_of_scope (не о МГТУ), clarification (необходимо уточнение). "
+    "После этого дай обычный ответ. В конце укажи, какие фрагменты подтверждают ответ: "
+    "<evidence>2,4</evidence> (номера в квадратных скобках перед фрагментами). "
+    "При отказе или уточнении оставь <evidence></evidence>. "
+    "Не добавляй список источников, его подготовит приложение."
+)
+
+
+def model_reply_parts(answer, sources, chunks):
+    status_line = STATUS_LINE.match(answer)
+    evidence_lines = EVIDENCE_LINE.findall(answer)
+    selected = []
+    if status_line and status_line[1].lower() == "answered" and len(evidence_lines) == 1:
+        by_number = {str(item["context_number"]): item for item in sources}
+        seen_links = set()
+        for number in re.findall(r"\d+", evidence_lines[0]):
+            item = by_number.get(number)
+            if item and item["source"] not in seen_links:
+                selected.append({key: value for key, value in item.items() if key != "context_number"})
+                seen_links.add(item["source"])
+            if len(selected) == 2:
+                break
+    body = MODEL_SOURCE_FOOTER.split(EVIDENCE_LINE.sub("", STATUS_LINE.sub("", answer)), maxsplit=1)[0].strip()
+    body = re.sub(r"(?i)^ответ[ \t]*:[ \t]*", "", body).strip()
+    body = re.sub(r"(?is)<evidence>.*?</evidence>|</?status>", "", body).strip()
+    # Keep a service URL only if it was in the cited material; the URL of
+    # the service and the source page may differ.
+    cited_ids = {item["chunk_id"] for item in selected if item["chunk_id"]}
+    allowed_links = {item["source"] for item in selected}
+    url_token = r"https?://[^\s<>\[\]()]+"
+    for chunk in chunks:
+        if chunk.get("chunk_id") in cited_ids:
+            allowed_links.update(url.rstrip(".,;!?") for url in re.findall(url_token, chunk["text"]))
+    body = re.sub(r"\[([^\]\n]+)\]\((" + url_token + r")\)",
+                  lambda match: match[1] + " " + match[2], body)
+
+    def grounded_link(match):
+        value = match.group()
+        link = value.rstrip(".,;!?")
+        return value if link in allowed_links else value[len(link):]
+
+    body = re.sub(url_token, grounded_link, body).strip()
+    return body, status_line[1].lower() if status_line else None, selected
 
 
 def generate_answer(question, retrieved_chunks):
@@ -893,6 +969,8 @@ def generate_answer(question, retrieved_chunks):
         chunks = practice_office_records(chunks, office)
 
     precheck_answer = check_contact_question(question, chunks)
+    if precheck_answer is None and office:
+        precheck_answer = grounded_practice_address(question, chunks, office)
     if precheck_answer is None:
         precheck_answer = check_student_service_question(question, chunks)
     if precheck_answer is None:
@@ -943,7 +1021,7 @@ def generate_answer(question, retrieved_chunks):
             "status": "insufficient_context"
         }
 
-    system_prompt = load_system_prompt()
+    system_prompt = load_system_prompt() + "\n\n" + ABILITY_INSTRUCTION
 
     user_prompt = f"Вопрос: {question}\n\nФрагменты базы знаний:\n{context}"
 
@@ -962,6 +1040,7 @@ def generate_answer(question, retrieved_chunks):
         )
 
 
+    answer, model_status, sources = model_reply_parts(answer, sources, chunks)
     lowered = answer.strip().lower()
 
     refusal_markers = [
@@ -1019,19 +1098,31 @@ def generate_answer(question, retrieved_chunks):
         sentences[0],
     )
 
+    missing_in_context = re.search(
+        r"^(?:в\s+)?(?:предоставленные\s+|найденные\s+)?"
+        r"(?:фрагменты|материалы|контекст|база(?:\s+знаний)?)"
+        r"[^.!?\n]{0,40}\bне\s+содерж[а-яё]+\b",
+        sentences[0],
+    )
     is_refusal = (
-        subject_missing is not None
+        model_status in {"insufficient_context", "out_of_scope", "clarification"}
+        or missing_in_context is not None
+        or not answer
+        or lowered.startswith(("уточните", "пожалуйста, уточните"))
+        or subject_missing is not None
         or any(marker in first_sentences for marker in refusal_markers)
         or any(marker in first_sentences for marker in out_of_scope_markers)
     )
 
     if is_refusal:
+        if model_status == "out_of_scope":
+            answer = "Я отвечаю на справочные вопросы об учёбе и студенческой жизни в МГТУ."
         return {
-            "answer": answer,
-            "raw_answer": answer,
+            "answer": answer or INSUFFICIENT_ANSWER,
+            "raw_answer": answer or INSUFFICIENT_ANSWER,
             # Search results remain available separately for evaluation.
             "sources": [],
-            "status": "insufficient_context"
+            "status": model_status if model_status in {"out_of_scope", "clarification"} else "insufficient_context"
         }
 
     return {

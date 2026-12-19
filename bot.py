@@ -3,6 +3,8 @@ import logging
 import time
 from collections import OrderedDict
 
+from staff_answers import answer_staff_identity, build_staff_directory
+
 from vk_formatting import (
     VkSourceReply, clean_vk_text, format_generation_result, format_source_reply, split_vk_message,
 )
@@ -19,12 +21,16 @@ def make_answerer(top_k=5, cache_ttl=0, *, source_buttons=False):
     check_ollama()
     model, index, chunks, lexical_index = initialize_hybrid()
     cache = AnswerCache(ttl=cache_ttl)
+    staff = build_staff_directory(chunks)
 
     def answer(question):
         cached = cache.get(question)
         if cached is not None:
             logger.info("Повторный вопрос обработан из кэша", extra={"stage": "cache_hit"})
             return cached
+        identity = answer_staff_identity(question, staff)
+        if identity is not None:
+            return (format_source_reply if source_buttons else format_generation_result)(identity)
         started = time.perf_counter()
         found = hybrid_search(question, model, index, chunks, lexical_index, top_k=top_k)
         logger.info("Поиск завершён", extra={"stage": "retrieval", "duration_ms": (time.perf_counter() - started) * 1000, "chunk_count": len(found)})
