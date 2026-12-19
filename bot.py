@@ -4,6 +4,7 @@ import re
 import time
 from collections import OrderedDict
 
+from club_answers import answer_club_question, build_club_directory
 from staff_answers import answer_staff_identity, build_staff_directory
 
 from vk_formatting import (
@@ -40,6 +41,7 @@ def make_answerer(top_k=5, cache_ttl=0, *, source_buttons=False):
     model, index, chunks, lexical_index = initialize_hybrid()
     cache = AnswerCache(ttl=cache_ttl)
     staff = build_staff_directory(chunks)
+    clubs = build_club_directory(chunks)
 
     def answer(question):
         if CALCULATOR_REQUEST.fullmatch(" ".join(question.split()).strip(" ?!.,")):
@@ -52,6 +54,9 @@ def make_answerer(top_k=5, cache_ttl=0, *, source_buttons=False):
         if cached is not None:
             logger.info("Повторный вопрос обработан из кэша", extra={"stage": "cache_hit"})
             return cached
+        club = answer_club_question(question, clubs)
+        if club is not None:
+            return render_reply(question, club, source_buttons)
         identity = answer_staff_identity(question, staff)
         if identity is not None:
             return render_reply(question, identity, source_buttons)
