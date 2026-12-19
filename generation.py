@@ -118,6 +118,74 @@ def check_student_service_question(question, chunks):
     )
 
 
+def check_dormitory_price(question, chunks):
+    """Уточняет недостающие условия и извлекает базовый тариф из базы."""
+    query = " ".join(question.casefold().replace("ё", "е").split())
+    asks_price = re.search(
+        r"\b(?:денег|стоимост\w*|стоит|цен\w*|тариф\w*|оплат\w*|плат\w*)\b"
+        r"|\bсколько\s+(?:за\s+)?(?:проживание|общежити\w*)\b",
+        query,
+    )
+    mentions_dormitory = re.search(r"\bобщежити\w*\b|\bдом\w*\s+студент\w*\b", query)
+    other_expense = re.search(r"\b(?:интернет\w*|парковк\w*|штраф\w*|пени|задолженност\w*|срок\w*)\b", query)
+    if not asks_price or not mentions_dormitory or other_expense:
+        return None
+
+    house = r"(?:дом(?:е|а|у|ом)?\s+студент(?:а|ов)|общежити\w*\s*№?\s*6\b)"
+    ordinary = re.search(r"\bобычн\w*\s+общежити\w*\b|\b(?:не(?:\s+в)?|кроме)\s+[«\"]?" + house, query)
+    if not ordinary and re.search(house, query):
+        if re.search(r"\b\d+\s*(?:мест\w*|комнат\w*|кв\.?\s*м)", query):
+            return None
+        return _service_result(
+            "Какой вариант комнаты в Доме студента вы рассматриваете "
+            "(количество мест и площадь)? От этого зависит тариф."
+        )
+
+    study_forms = [
+        name for name in ("очн", "заочн")
+        if re.search(rf"\b{name}\w*\b", query)
+    ]
+    special_category = re.search(r"\b(?:льгот\w*|гсс|абитуриент\w*)\b|социальн\w*\s+стипенди\w*", query)
+    if special_category:
+        return None
+
+    if not study_forms:
+        question_about_form = "Вы учитесь очно или заочно?"
+        if not ordinary:
+            question_about_form += " Вас интересует обычное общежитие или Дом студента № 6?"
+        return _service_result(question_about_form)
+
+    personal_price = re.search(r"\b(?:мне|меня|буду|планирую)\b", query)
+    if personal_price and not ordinary:
+        return _service_result("Вас интересует обычное общежитие или Дом студента № 6?")
+
+    rates = {}
+    for chunk in chunks:
+        for line in chunk["text"].splitlines():
+            for form in study_forms:
+                match = re.match(
+                    rf"Для студентов {form}ой формы обучения\s*[-–—:]\s*(\d[\d ]*)\s*руб\.?\s*/\s*(месяц|сутки)",
+                    line.strip(),
+                    flags=re.IGNORECASE,
+                )
+                if match:
+                    amount = " ".join(match.group(1).split())
+                    rates.setdefault(form, {})[(amount, match.group(2).lower())] = chunk
+    if any(len(rates.get(form, {})) != 1 for form in study_forms):
+        return None
+    if len(study_forms) != 1:
+        # Модель может сравнить обе подтверждённые ставки с источниками.
+        return None
+
+    form = study_forms[0]
+    (amount, period), chunk = next(iter(rates[form].items()))
+    label = "очной" if form == "очн" else "заочной"
+    return _service_result(
+        f"Базовый тариф для студентов {label} формы обучения — {amount} ₽ за {period}.",
+        chunk,
+    )
+
+
 def check_question_before_generation(question, chunks):
     """
     Проверяет известные неоднозначные и посторонние запросы
@@ -312,37 +380,9 @@ def check_question_before_generation(question, chunks):
         }
 
 
-    # 0.3. Стоимость проживания в общежитии
-    asks_dorm_cost = (
-        "сколько денег" in question_lower
-        or "сколько стоит проживание" in question_lower
-        or "стоимость проживания" in question_lower
-    )
-
-    has_basic_dorm_rate = (
-        "студентов очной формы обучения" in context_text
-        and "1500 руб." in context_text
-    )
-
-    has_dorm_6_rates = (
-        "общежитии №6" in context_text
-        and "дополнительных услуг" in context_text
-    )
-
-    if asks_dorm_cost and has_basic_dorm_rate and has_dorm_6_rates:
-        return {
-            "answer": (
-                "В найденных материалах указаны следующие базовые тарифы: "
-                "для студентов очной формы обучения — 1500 рублей в месяц; "
-                "для заочной формы — 1100 рублей в сутки; "
-                "для студентов, получающих ГСС, — 1200 рублей в месяц. "
-                "В общежитии №6 «Дом студента» дополнительно действуют "
-                "тарифы, зависящие от характеристик комнаты. "
-                "Уточните, пожалуйста, вы учитесь очно или заочно "
-                "и рассматриваете ли общежитие №6?"
-            ),
-            "status": "answered"
-        }
+    dormitory_price = check_dormitory_price(question, chunks)
+    if dormitory_price is not None:
+        return dormitory_price
 
     # 0.3.1. Материальная помощь на лечение
     asks_treatment_aid = (
