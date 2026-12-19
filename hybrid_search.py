@@ -111,10 +111,26 @@ PAYMENT_DELAY_PATTERN = (
 STUDENT_HOUSE_PATTERN = r'\bдом(?:а|е|у|ом)?\s+студент(?:а|ов)\b'
 
 
+PRACTICE_OFFICE_PATTERNS = {
+    "university_practice_office": r"\bотдел(?:а|у|е|ом)?\s+практики?\b",
+    "college_practice_office": r"\bотдел(?:а|у|е|ом)?\s+практической\s+подготовки\b",
+}
+PRACTICE_OFFICE_DETAILS = (
+    r"\b(?:адрес\w*|телефон\w*|почт\w*|каб(?:инет\w*)?|ауд(?:итори\w*)?|ул)\b"
+)
+
+
 # Определяем отдельные типы запросов, требующие уточнения выдачи
 def detect_special_intent(query):
 
     text = normalize_query(query).lower().replace("ё", "е")
+
+    practice_offices = [
+        intent for intent, pattern in PRACTICE_OFFICE_PATTERNS.items()
+        if re.search(pattern, text)
+    ]
+    if len(practice_offices) == 1:
+        return practice_offices[0]
 
     # Вопрос о задержке стипендии, а не об условиях назначения.
     if "стипенди" in text and re.search(PAYMENT_DELAY_PATTERN, text):
@@ -169,7 +185,19 @@ def rerank_special_results(intent, results):
         title = chunk.get("title", "").lower()
         score = chunk["rrf_score"]
 
-        if intent == "scholarship_delay":
+        if intent in PRACTICE_OFFICE_PATTERNS:
+            office = PRACTICE_OFFICE_PATTERNS[intent]
+            other_office = next(pattern for key, pattern in PRACTICE_OFFICE_PATTERNS.items()
+                                if key != intent)
+            office_lines = [line for line in text.splitlines() if re.search(office, line)]
+            if any(re.search(PRACTICE_OFFICE_DETAILS, line) for line in office_lines):
+                score += 0.060
+            elif office_lines or re.search(office, title):
+                score += 0.015
+            elif re.search(other_office, text):
+                score -= 0.030
+
+        elif intent == "scholarship_delay":
 
             # Важны документы именно о задержке выплаты стипендии.
             is_scholarship = "стипенди" in title + " " + text
