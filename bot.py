@@ -9,6 +9,7 @@ from pathlib import Path
 from uuid import uuid4
 
 from club_answers import answer_club_question, build_club_directory
+from dialogue import Dialogue
 from staff_answers import answer_staff_identity, build_staff_directory
 
 from vk_formatting import (
@@ -149,7 +150,7 @@ def configure_logging(log_path=None):
     root.addHandler(file_handler)
 
 
-def process_vk_message(message, answerer, send, delivered):
+def process_vk_message(message, answerer, send, delivered, *, dialogue=None):
     """Обработать событие один раз. send возвращает ID отправленного ответа."""
     if message.get("out"):
         return False
@@ -164,7 +165,13 @@ def process_vk_message(message, answerer, send, delivered):
     try:
         started = time.perf_counter()
         logger.info("Получено событие message_new", extra={"stage": "received", "incoming_id": incoming_id})
-        reply = handle_message(message.get("text"), answerer, include_buttons=True)
+        question = message.get("text")
+        dialogue_key = (message["peer_id"], message.get("from_id") or message["peer_id"])
+        clarification = None
+        pending = None
+        if dialogue is not None:
+            question, clarification, pending = dialogue.resolve(dialogue_key, question)
+        reply = clarification or handle_message(question, answerer, include_buttons=True)
         keyboard = reply.keyboard if isinstance(reply, VkSourceReply) else None
         answer = reply.text if isinstance(reply, VkSourceReply) else reply
         parts = split_vk_message(answer)
@@ -191,6 +198,8 @@ def process_vk_message(message, answerer, send, delivered):
                                extra={"stage": "keyboard_fallback", "incoming_id": incoming_id})
                 for fallback in split_vk_message(part + reply.source_footer):
                     send_part(fallback)
+        if dialogue is not None:
+            dialogue.remember(dialogue_key, pending)
         if incoming_id:
             delivered[key] = True
             while len(delivered) > 512:
@@ -228,6 +237,7 @@ def run_bot(config, answerer):
     session = vk_api.VkApi(token=config.vk_token)
     vk = session.get_api()
     delivered = OrderedDict()
+    dialogue = Dialogue()
 
     def send(peer_id, text, *, keyboard=None):
         # Один random_id на все попытки отправки одной части.
@@ -249,7 +259,7 @@ def run_bot(config, answerer):
             for event in longpoll.listen():
                 if event.type != VkBotEventType.MESSAGE_NEW:
                     continue
-                process_vk_message(event.object.message, answerer, send, delivered)
+                process_vk_message(event.object.message, answerer, send, delivered, dialogue=dialogue)
         except Exception:
             logger.exception("Ошибка VK API; повтор через 5 секунд")
             time.sleep(5)

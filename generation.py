@@ -6,6 +6,10 @@ from pathlib import Path
 
 from dotenv import load_dotenv
 from contact_answers import check_contact_question
+from dialogue import (
+    dean_address_fact, dean_location_subject, dormitory_price_conditions,
+    scholarship_base_fact, scholarship_clarification,
+)
 from fact_answers import compact_fact_context, find_direct_answer
 from query_processing import PAYMENT_DELAY_PATTERN, normalize_query
 from room_notation import requested_room_suffix, room_suffix_meaning
@@ -183,44 +187,11 @@ def check_room_suffix(question, chunks):
 
 def check_dormitory_price(question, chunks):
     """Уточняет недостающие условия и извлекает базовый тариф из базы."""
-    query = " ".join(question.casefold().replace("ё", "е").split())
-    asks_price = re.search(
-        r"\b(?:денег|стоимост\w*|стоит|цен\w*|тариф\w*|оплат\w*|плат\w*)\b"
-        r"|\bсколько\s+(?:за\s+)?(?:проживание|общежити\w*)\b",
-        query,
-    )
-    mentions_dormitory = re.search(r"\bобщежити\w*\b|\bдом\w*\s+студент\w*\b", query)
-    other_expense = re.search(r"\b(?:интернет\w*|парковк\w*|штраф\w*|пени|задолженност\w*|срок\w*)\b", query)
-    if not asks_price or not mentions_dormitory or other_expense:
-        return None
-
-    house = r"(?:дом(?:е|а|у|ом)?\s+студент(?:а|ов)|общежити\w*\s*№?\s*6\b)"
-    ordinary = re.search(r"\bобычн\w*\s+общежити\w*\b|\b(?:не(?:\s+в)?|кроме)\s+[«\"]?" + house, query)
-    if not ordinary and re.search(house, query):
-        if re.search(r"\b\d+\s*(?:мест\w*|комнат\w*|кв\.?\s*м)", query):
-            return None
-        return _clarification_result(
-            "Какой вариант комнаты в Доме студента вы рассматриваете "
-            "(количество мест и площадь)? От этого зависит тариф."
-        )
-
-    study_forms = [
-        name for name in ("очн", "заочн")
-        if re.search(rf"\b{name}\w*\b", query)
-    ]
-    special_category = re.search(r"\b(?:льгот\w*|гсс|абитуриент\w*)\b|социальн\w*\s+стипенди\w*", query)
-    if special_category:
-        return None
-
+    study_forms, clarification = dormitory_price_conditions(question)
+    if clarification:
+        return _clarification_result(clarification)
     if not study_forms:
-        question_about_form = "Вы учитесь очно или заочно?"
-        if not ordinary:
-            question_about_form += " Вас интересует обычное общежитие или Дом студента № 6?"
-        return _clarification_result(question_about_form)
-
-    personal_price = re.search(r"\b(?:мне|меня|буду|планирую)\b", query)
-    if personal_price and not ordinary:
-        return _clarification_result("Вас интересует обычное общежитие или Дом студента № 6?")
+        return None
 
     rates = {}
     for chunk in chunks:
@@ -264,7 +235,7 @@ def check_question_before_generation(question, chunks):
         or "адрес деканата" in question_lower
     )
 
-    if asks_about_dean_office:
+    if asks_about_dean_office and not dean_location_subject(question)[1]:
         return (
             "Уточните, пожалуйста, свой институт или факультет — "
             "тогда смогу подсказать адрес деканата."
@@ -288,51 +259,8 @@ def check_question_before_generation(question, chunks):
         for chunk in chunks
     )
 
-    # Уточнение неоднозначных вопросов о размере стипендии
-    asks_scholarship_amount = (
-        (
-            "стипенд" in question_lower
-            or bool(re.search(r"\b(?:гас|гсс|пгас)\b", question_lower))
-        )
-        and any(
-            word in question_lower
-            for word in (
-                "сколько",
-                "какой размер",
-                "какая сумма",
-                "размер",
-                "будет",
-            )
-        )
-    )
-
-    if asks_scholarship_amount:
-        has_type = bool(re.search(
-            r"\b(?:гас|гсс|пгас|академическ\w*|"
-            r"социальн\w*|повышенн\w*)\b",
-            question_lower,
-        ))
-        has_level = bool(re.search(
-            r"\b(?:во|спо|высш\w*|колледж\w*|"
-            r"бакалавриат\w*|специалитет\w*|аспирантур\w*)\b",
-            question_lower,
-        ))
-
-        if not has_type or not has_level:
-            missing = []
-            if not has_type:
-                missing.append(
-                    "какая именно стипендия вас интересует "
-                    "(ГАС, ГСС или ПГАС)"
-                )
-            if not has_level:
-                missing.append(
-                    "обучаетесь ли вы на уровне ВО или СПО"
-                )
-
-            return _clarification_result(
-                "Уточните, пожалуйста: " + "; ".join(missing) + "?"
-            )
+    if clarification := scholarship_clarification(question):
+        return _clarification_result(clarification)
 
     # Запись на пересдачу через образовательный портал
     asks_retake_via_portal = (
@@ -1013,7 +941,16 @@ EVIDENCE_LINE = re.compile(
     r"(?im)^[ \t]*(?:[^<>\r\n]{1,100}:[ \t]*)?"
     r"<evidence>[ \t]*([\d, \t]*)</evidence>[ \t]*$"
 )
-MODEL_SOURCE_FOOTER = re.compile(r"(?im)^[ \t]*(?:\*\*)?источники?\s*:?(?:\*\*)?[ \t]*(?:\n|$)")
+MODEL_SOURCE_FOOTER = re.compile(
+    r"(?im)^[ \t]*(?:\*\*)?источники?"
+    r"\s*:?(?:\*\*)?[ \t]*(?:\n|$)"
+)
+MODEL_EVIDENCE_HEADER = re.compile(
+    r"(?im)^[ \t]*(?:\*\*)?(?:фрагменты,\s*подтверждающие[^\r\n:]*|"
+    r"подтверждение из фрагментов)[ \t]*:?(?:\*\*)?[ \t]*\r?$"
+)
+MODEL_EVIDENCE_TAG = re.compile(r"(?is)<evidence\s*>.*?</evidence\s*>|\[evidence\].*?\[/evidence\]")
+MODEL_EVIDENCE_NUMBERS = re.compile(r"[\[(]?\d{1,2}[\])]?(?:[,\s]+[\[(]?\d{1,2}[\])]?)*")
 ABILITY_INSTRUCTION = (
     "Начни ответ со служебной строки <status>answered</status>, если есть подтверждённый ответ. "
     "Иначе используй один статус: insufficient_context (нет сведений), "
@@ -1041,7 +978,20 @@ def model_reply_parts(answer, sources, chunks):
                 break
     body = MODEL_SOURCE_FOOTER.split(EVIDENCE_LINE.sub("", STATUS_LINE.sub("", answer)), maxsplit=1)[0].strip()
     body = re.sub(r"(?i)^ответ[ \t]*:[ \t]*", "", body).strip()
-    body = re.sub(r"(?is)<evidence>.*?</evidence>|</?status>", "", body).strip()
+    body = MODEL_EVIDENCE_TAG.sub("", body)
+    lines = []
+    after_header = False
+    for line in body.splitlines():
+        if MODEL_EVIDENCE_HEADER.fullmatch(line):
+            after_header = True
+            continue
+        if after_header and (not line.strip() or MODEL_EVIDENCE_NUMBERS.fullmatch(line.strip())):
+            continue
+        after_header = False
+        lines.append(line)
+    body = re.sub(r"(?is)</?status>", "", "\n".join(lines)).strip()
+    if MODEL_EVIDENCE_NUMBERS.fullmatch(body):
+        body = ""
     # Keep a service URL only if it was in the cited material; the URL of
     # the service and the source page may differ.
     cited_ids = {item["chunk_id"] for item in selected if item["chunk_id"]}
@@ -1107,7 +1057,11 @@ def generate_answer(question, retrieved_chunks):
 
 
     if precheck_answer is None:
-        fact = find_direct_answer(question, chunks)
+        fact = (
+            dean_address_fact(question, chunks)
+            or scholarship_base_fact(question, chunks)
+            or find_direct_answer(question, chunks)
+        )
         if fact is not None:
             logger.info("Ответ по справочному фрагменту", extra={"stage": "direct", "chunk_count": 1})
             precheck_answer = _service_result(*fact)
