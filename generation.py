@@ -804,6 +804,64 @@ def filter_chunks(chunks):
     return filtered
 
 
+# The section contains separately sourced records for the two practice offices.
+PRACTICE_OFFICE_RECORDS = {
+    "university": ("отдел практик для студентов вуза", "/otdel-practic.html"),
+    "college": (
+        "отдел практической подготовки колледжа",
+        "/otdel-prakticheskoj-podgotovki.html",
+    ),
+}
+
+
+def practice_office_intent(question):
+    """Recognize only office-contact questions, not practice rules or comparisons."""
+    q = " ".join(question.casefold().replace("ё", "е").split())
+    if not re.search(r"\bпрактик\w*\b|\bпрактической\s+подготовки\b", q):
+        return None
+    if re.search(r"\b(?:договор\w*|отчет\w*|дневник\w*|срок\w*|сравн\w*|разниц\w*)\b", q):
+        return None
+
+    university = bool(re.search(r"\b(?:вуз\w*|университет\w*)\b", q))
+    college = bool(re.search(r"\b(?:колледж\w*|спо)\b", q))
+    university_name = re.search(r"\bотдел(?:а|у|е|ом)?\s+практик\b", q)
+    college_name = re.search(
+        r"\bотдел(?:а|у|е|ом)?\s+практической\s+подготовки\b", q,
+    )
+    if (university and college) or (university_name and college_name):
+        return None
+
+    contact = re.search(
+        r"\b(?:где|адрес\w*|кабинет\w*|аудитори\w*|телефон\w*|"
+        r"контакт\w*|почт\w*|сайт\w*|ссылк\w*|график\w*|прием\w*|"
+        r"позвон\w*|работает)\b",
+        q,
+    )
+    office = re.search(r"\bотдел(?:а|у|е|ом)?\b", q)
+    routing = re.search(
+        r"\b(?:куда|к\s+кому)(?:\s+мне)?\s+"
+        r"(?:обращаться|обратиться|идти|пойти|написать|звонить)\b",
+        q,
+    )
+    if not ((office and contact) or routing):
+        return None
+    if college or college_name:
+        return "college"
+    if university or university_name:
+        return "university"
+    return "clarify"
+
+
+def practice_office_records(chunks, intent):
+    heading, source_suffix = PRACTICE_OFFICE_RECORDS[intent]
+    return [
+        chunk for chunk in chunks
+        if chunk.get("section") == "3.2.2"
+        and chunk["text"].strip().splitlines()[0].strip().casefold() == heading
+        and str(chunk.get("source") or "").strip().endswith(source_suffix)
+    ]
+
+
 def build_context(chunks, *, include_source_urls=False):
     """Формирует текст контекста и список источников."""
     context_parts = []
@@ -885,6 +943,19 @@ def generate_answer(question, retrieved_chunks):
         raise ValueError("Вопрос не должен быть пустым.")
 
     chunks = filter_chunks(retrieved_chunks)
+
+    office = practice_office_intent(question)
+    if office == "clarify":
+        clarification = "Уточните, пожалуйста: вы учитесь в вузе или в Многопрофильном колледже?"
+        return {
+            "answer": clarification,
+            "raw_answer": clarification,
+            "sources": [],
+            "status": "insufficient_context",
+        }
+    if office:
+        # Keep the wrong office out of both the model input and the source list.
+        chunks = practice_office_records(chunks, office)
 
     precheck_answer = check_contact_question(question, chunks)
     if precheck_answer is None:
@@ -1012,12 +1083,21 @@ def generate_answer(question, retrieved_chunks):
         "не могу дать литературные рекомендации",
     ]
 
-    first_sentences = ". ".join(
-        answer.strip().split(". ")[:2]
-    ).lower()
+    sentences = re.split(r"(?<=[.!?])\s+|\n+", lowered, maxsplit=2)
+    first_sentences = " ".join(sentences[:2])
+    context_words = r"(?:фрагментах|материалах|контексте|базе знаний)"
+    not_mentioned = r"не\s+упомина(?:ется|ются)\b"
+    # Recognize an absent subject in the opening sentence, not a missing
+    # secondary detail after a grounded answer (e.g. office hours).
+    subject_missing = re.search(
+        rf"\b{not_mentioned}\s+в\s+(?:\w+\s+)?{context_words}\b"
+        rf"|\bв\s+(?:\w+\s+)?{context_words}\b[^.!?\n]{{0,80}}\b{not_mentioned}",
+        sentences[0],
+    )
 
     is_refusal = (
-        any(marker in first_sentences for marker in refusal_markers)
+        subject_missing is not None
+        or any(marker in first_sentences for marker in refusal_markers)
         or any(marker in first_sentences for marker in out_of_scope_markers)
     )
 
@@ -1025,7 +1105,8 @@ def generate_answer(question, retrieved_chunks):
         return {
             "answer": answer,
             "raw_answer": answer,
-            "sources": sources,
+            # Search results remain available separately for evaluation.
+            "sources": [],
             "status": "insufficient_context"
         }
 
