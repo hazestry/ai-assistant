@@ -87,8 +87,8 @@ if __name__ == "__main__":
     total_questions = 0
     total_errors = 0
 
-    # Последовательно проверяем файлы benchmark
-    for file_path in sorted(BENCHMARK_DIR.glob("*.jsonl")):
+    # Исторические evaluation_results рядом со сценариями имеют другую схему.
+    for file_path in sorted(BENCHMARK_DIR.glob("benchmark_*.jsonl")):
 
         count, errors = validate_file(
             file_path, chunk_ids, question_ids
