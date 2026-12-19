@@ -53,7 +53,7 @@ def format_source_reply(result, max_sources=2):
     plain_result = dict(result, sources=public_sources)
     raw = result.get("raw_answer")
     if raw is None:
-        raw = result.get("answer", "")
+        raw = result.get("answer") or ""
         if metadata:
             raw = re.split(r"\n\s*Источники\s*:\s*\n", raw, maxsplit=1)[0]
         plain_result["raw_answer"] = raw
@@ -108,7 +108,15 @@ def format_source_reply(result, max_sources=2):
 def format_generation_result(result, max_sources=2):
     sources = result.get("sources") or []
     raw = result.get("raw_answer")
-    answer = result.get("answer", "") if raw is None else raw
+    answer = (result.get("answer") or "") if raw is None else raw
+    if result.get("status") not in (None, "answered"):
+        # Legacy generators may leave a footer or an inline URL on refusals.
+        answer = re.split(
+            r"(?im)^[ \t]*(?:\*\*)?источники?\s*:?(?:\*\*)?[ \t]*(?:\n|$)",
+            answer, maxsplit=1,
+        )[0]
+        answer = URL_TOKEN.sub("", clean_vk_text(answer))
+        return "\n".join(line.rstrip() for line in answer.splitlines()).strip()
     if sources and raw is None:
         # Генераторы старого интерфейса уже дописывают этот раздел к answer.
         answer = re.split(r"\n\s*Источники\s*:\s*\n", answer, maxsplit=1)[0]

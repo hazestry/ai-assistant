@@ -1007,12 +1007,21 @@ def generate_answer(question, retrieved_chunks):
         "не могу дать литературные рекомендации",
     ]
 
-    first_sentences = ". ".join(
-        answer.strip().split(". ")[:2]
-    ).lower()
+    sentences = re.split(r"(?<=[.!?])\s+|\n+", lowered, maxsplit=2)
+    first_sentences = " ".join(sentences[:2])
+    context_words = r"(?:фрагментах|материалах|контексте|базе знаний)"
+    not_mentioned = r"не\s+упомина(?:ется|ются)\b"
+    # Recognize an absent subject in the opening sentence, not a missing
+    # secondary detail after a grounded answer (e.g. office hours).
+    subject_missing = re.search(
+        rf"\b{not_mentioned}\s+в\s+(?:\w+\s+)?{context_words}\b"
+        rf"|\bв\s+(?:\w+\s+)?{context_words}\b[^.!?\n]{{0,80}}\b{not_mentioned}",
+        sentences[0],
+    )
 
     is_refusal = (
-        any(marker in first_sentences for marker in refusal_markers)
+        subject_missing is not None
+        or any(marker in first_sentences for marker in refusal_markers)
         or any(marker in first_sentences for marker in out_of_scope_markers)
     )
 
@@ -1020,7 +1029,8 @@ def generate_answer(question, retrieved_chunks):
         return {
             "answer": answer,
             "raw_answer": answer,
-            "sources": sources,
+            # Search results remain available separately for evaluation.
+            "sources": [],
             "status": "insufficient_context"
         }
 
