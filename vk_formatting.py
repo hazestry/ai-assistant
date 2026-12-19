@@ -46,10 +46,18 @@ def safe_source_url(value):
     return link
 
 
-def format_source_reply(result, max_sources=2):
+def format_source_reply(result, max_sources=2, *, action=None):
     """Turn public web links from source metadata into inline VK buttons."""
     metadata = result.get("sources") or ()
-    public_sources = [item for item in metadata if safe_source_url(item.get("source"))]
+    action_label, action_link = action or ("", "")
+    action_link = safe_source_url(action_link)
+
+    def is_action_link(link):
+        return bool(action_link and link.split("://", 1)[-1].rstrip("/") ==
+                    action_link.split("://", 1)[-1].rstrip("/"))
+
+    public_sources = [item for item in metadata if safe_source_url(item.get("source"))
+                      and not is_action_link(item["source"])]
     plain_result = dict(result, sources=public_sources)
     raw = result.get("raw_answer")
     if raw is None:
@@ -72,7 +80,7 @@ def format_source_reply(result, max_sources=2):
         sources.setdefault(link, clean_vk_text(item.get("title") or ""))
     cited = [link for link in sources if link in in_text]
     links = (cited or list(sources))[:max(0, max_sources)]
-    if not links:
+    if not links and not action_link:
         return plain_text
 
     labels = {}
@@ -91,6 +99,8 @@ def format_source_reply(result, max_sources=2):
     def replace_url(match):
         full = match.group()
         link = full.rstrip(".,;!?")
+        if is_action_link(link):
+            return f"«{action_label}»" + full[len(link):]
         if link not in labels:
             return full
         return f"«{labels[link]}»" + full[len(link):]
@@ -98,7 +108,18 @@ def format_source_reply(result, max_sources=2):
     answer = URL_TOKEN.sub(replace_url, answer)
     buttons = [[{"action": {"type": "open_link", "label": labels[link], "link": link}}]
                for link in links]
-    footer = "\n\nИсточники\n" + "\n".join(f"• {labels[link]}\n{link}" for link in links)
+    footer = ("\n\nИсточники\n" + "\n".join(f"• {labels[link]}\n{link}" for link in links)) if links else ""
+    if action_link:
+        buttons.append([{"action": {"type": "open_link", "label": action_label, "link": action_link}}])
+        action_footer = f"\n\n{action_label} на сайте профкома:\n{action_link}"
+        footer += action_footer
+        plain_text = URL_TOKEN.sub(
+            lambda match: action_link + match.group()[len(match.group().rstrip(".,;!?")):]
+            if is_action_link(match.group().rstrip(".,;!?")) else match.group(),
+            plain_text,
+        )
+        if action_link not in plain_text:
+            plain_text += action_footer
     return VkSourceReply(
         answer, json.dumps({"inline": True, "buttons": buttons}, ensure_ascii=False),
         footer, plain_text,
