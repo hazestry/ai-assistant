@@ -8,7 +8,7 @@ from dotenv import load_dotenv
 from contact_answers import check_contact_question
 from dialogue import (
     dean_address_fact, dean_location_subject, dormitory_price_conditions,
-    scholarship_base_fact, scholarship_clarification,
+    scholarship_amount_query, scholarship_base_fact, scholarship_clarification,
 )
 from fact_answers import compact_fact_context, find_direct_answer
 from query_processing import PAYMENT_DELAY_PATTERN, normalize_query
@@ -261,6 +261,16 @@ def check_question_before_generation(question, chunks):
 
     if clarification := scholarship_clarification(question):
         return _clarification_result(clarification)
+
+    if re.fullmatch(
+        r"(?:сколько (?:будет )?|(?:базовый )?размер )"
+        r"(?:пгас (?:в|для) спо|стипенди[яи] (?:в|для) спо \(пгас\)|стипенди[яи] \(пгас\) для спо)",
+        scholarship_amount_query(question),
+    ):
+        return _service_result(
+            "В базе МГТУ нет подтверждения, что студентам СПО назначают ПГАС, "
+            "и нет суммы такой выплаты. ГАС с надбавкой за успеваемость — другая выплата."
+        )
 
     # Запись на пересдачу через образовательный портал
     asks_retake_via_portal = (

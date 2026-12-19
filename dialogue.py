@@ -79,7 +79,10 @@ SCHOLARSHIP_REPLIES = {
     "гас": "ГАС", "академическая": "ГАС", "гсс": "ГСС", "социальная": "ГСС",
     "пгас": "ПГАС", "повышенная": "ПГАС",
 }
-DORM_FORM_REPLIES = {"очно": "очная", "очная": "очная", "заочно": "заочная", "заочная": "заочная"}
+DORM_FORM_REPLIES = {
+    "очно": "очная", "очная": "очная",
+    "заочно": "заочная", "заочная": "заочная", "зачоно": "заочная",
+}
 DORM_TYPE_REPLIES = {
     "обычное": "обычное общежитие", "обычное общежитие": "обычное общежитие",
     "дом студента": "Дом студента № 6", "дом студента № 6": "Дом студента № 6",
@@ -100,15 +103,19 @@ def scholarship_clarification(question):
     return "Уточните, пожалуйста: " + " и ".join(missing) + "?" if missing else None
 
 
-def scholarship_base_fact(question, chunks):
+def scholarship_amount_query(question):
     query = normalize_label(question)
     query = re.sub(r"[?.!]?\s+уровень образования:\s*", " для ", query)
-    query = re.sub(r"[?.!]?\s+вид стипендии:\s*(гас|гсс)\b", r" (\1)", query)
+    query = re.sub(r"[?.!]?\s+вид стипендии:\s*(гас|гсс|пгас)\b", r" (\1)", query)
+    return query
+
+
+def scholarship_base_fact(question, chunks):
     match = re.fullmatch(
         r"(?:сколько (?:будет )?|(?:базовый )?размер )"
         r"(?:(гас|гсс) (?:в|для) (во|спо)|стипенди[яи] (?:в|для) (во|спо) \((гас|гсс)\)"
         r"|стипенди[яи] \((гас|гсс)\) для (во|спо))",
-        query,
+        scholarship_amount_query(question),
     )
     if not match:
         return None

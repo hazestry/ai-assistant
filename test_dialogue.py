@@ -3,7 +3,7 @@ from collections import OrderedDict
 
 from bot import process_vk_message
 from dialogue import Dialogue, dean_address_fact
-from generation import model_reply_parts
+from generation import generate_answer, model_reply_parts
 
 
 class DialogueTests(unittest.TestCase):
@@ -64,11 +64,20 @@ class DialogueTests(unittest.TestCase):
 
     def test_dormitory_asks_only_for_remaining_condition(self):
         self.assertIn("очно или заочно", self.message("Сколько мне платить за общежитие МГТУ?"))
-        self.assertEqual(self.message("заочная"), "Вас интересует обычное общежитие или Дом студента № 6?")
+        self.assertEqual(self.message("зачоно"), "Вас интересует обычное общежитие или Дом студента № 6?")
         self.message("обычное")
         self.assertEqual(len(self.questions), 1)
         self.assertIn("заочная", self.questions[0])
         self.assertIn("обычное общежитие", self.questions[0])
+
+    def test_pgas_followup_for_spo_explains_what_is_missing(self):
+        self.message("Сколько будет стипендия в СПО?")
+        self.message("пгас")
+        result = generate_answer(self.questions[-1], [])
+        self.assertEqual(result["status"], "insufficient_context")
+        self.assertIn("студентам СПО", result["raw_answer"])
+        self.assertIn("ПГАС", result["raw_answer"])
+        self.assertNotIn("₽", result["raw_answer"])
 
     def test_pending_is_isolated_expires_and_clears_on_a_new_question(self):
         self.message("Сколько будет ГАС?")
