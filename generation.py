@@ -30,6 +30,94 @@ INSUFFICIENT_ANSWER = (
     "к соответствующему подразделению университета."
 )
 
+def _service_result(answer, chunk=None):
+    """Use only the source of the fragment that substantiates the answer."""
+    sources = []
+    if chunk and chunk.get("source"):
+        sources.append({
+            "title": chunk.get("title") or "Источник",
+            "source": chunk["source"],
+            "chunk_id": chunk.get("chunk_id"),
+        })
+    return {
+        "answer": answer,
+        "status": "answered" if chunk else "insufficient_context",
+        "sources": sources,
+    }
+
+
+def check_student_service_question(question, chunks):
+    """Ground two narrow intents before falling back to text generation."""
+    q = " ".join(question.casefold().replace("ё", "е").split())
+
+    asks_portal_recovery = (
+        re.search(r"\bобразовательн\w*\s+портал\w*|\bnewlms\.magtu\.ru\b", q)
+        and re.search(r"\b(?:забыл\w*|восстанов\w*|сброс\w*|потерял\w*)\b", q)
+        and re.search(r"\b(?:логин\w*|парол\w*|доступ\w*)\b", q)
+        and not re.search(r"\b(?:взлом\w*|чуж\w*|сотрудник\w*|преподавател\w*)\b", q)
+    )
+    if asks_portal_recovery:
+        for chunk in chunks:
+            text = str(chunk.get("text") or "").casefold()
+            if "портал" not in text:
+                continue
+            # The procedure and the responsible departments must be in
+            # the same sentence, not in unrelated fragments.
+            if re.search(
+                r"восстановлени\w*\s+логина\s+и\s+пароля[^.!?\n]{0,110}"
+                r"в\s+дирекци\w*\s+или\s+деканат\b",
+                text,
+            ):
+                return _service_result(
+                    "Чтобы восстановить доступ к Образовательному порталу, "
+                    "обратитесь в дирекцию своего института или деканат факультета.",
+                    chunk,
+                )
+        return _service_result(
+            "В найденных материалах нет подтверждённой инструкции "
+            "по восстановлению доступа к Образовательному порталу."
+        )
+
+    asks_regular_stipend_dates = (
+        re.search(r"\bстипенди\w*\b", q)
+        and re.search(r"\b(?:выплат\w*|выплач\w*|перечисл\w*|приход\w*)\b", q)
+        and re.search(r"\b(?:когда|числ\w*|даты|дни|день|дату)\b", q)
+        and not re.search(
+            r"\b(?:пгас|конкурс\w*|повышенн\w*|социальн\w*|именн\w*|"
+            r"перв\w*|прошл\w*|следующ\w*|разов\w*|праздник\w*|"
+            r"январ\w*|феврал\w*|марта?|апрел\w*|мае|мая|май|июн\w*|"
+            r"июл\w*|август\w*|сентябр\w*|октябр\w*|ноябр\w*|декабр\w*|"
+            r"почему|задерж\w*|не\s+приш\w*)\b|\b20[0-9]{2}\b",
+            q,
+        )
+    )
+    if not asks_regular_stipend_dates:
+        return None
+
+    periods = {}
+    for chunk in chunks:
+        text = str(chunk.get("text") or "").casefold()
+        for start, end in re.findall(
+            r"государственн\w*\s+стипенди\w*\s+выплачива\w*\s+ежемесячно\s+"
+            r"с\s+(\d{1,2})(?:\s*[-–]\s*го)?\s+по\s+"
+            r"(\d{1,2})(?:\s*[-–]\s*е)?\s+число\b",
+            text,
+        ):
+            if 1 <= int(start) <= int(end) <= 31:
+                periods.setdefault((int(start), int(end)), chunk)
+    if len(periods) != 1:
+        return _service_result(
+            "В найденных материалах нет однозначно подтверждённых "
+            "дат регулярной выплаты государственной стипендии."
+        )
+    (start, end), chunk = next(iter(periods.items()))
+    return _service_result(
+        f"По положению МГТУ государственные стипендии выплачиваются "
+        f"ежемесячно с {start}-го по {end}-е число.",
+        chunk,
+    )
+
+
 def check_question_before_generation(question, chunks):
     """
     Проверяет известные неоднозначные и посторонние запросы
@@ -741,6 +829,8 @@ def generate_answer(question, retrieved_chunks):
     chunks = filter_chunks(retrieved_chunks)
 
     precheck_answer = check_contact_question(question, chunks)
+    if precheck_answer is None:
+        precheck_answer = check_student_service_question(question, chunks)
     if precheck_answer is None:
         precheck_answer = check_question_before_generation(question, chunks)
 
