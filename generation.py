@@ -10,7 +10,9 @@ from dialogue import (
     dean_address_fact, dean_location_subject, dormitory_price_conditions,
     scholarship_amount_query, scholarship_base_fact, scholarship_clarification,
 )
-from fact_answers import compact_fact_context, find_direct_answer
+from fact_answers import (
+    compact_fact_context, department_address_result, find_direct_answer, numeric_request_clarification,
+)
 from query_processing import PAYMENT_DELAY_PATTERN, normalize_query
 from room_notation import requested_room_suffix, room_suffix_meaning
 
@@ -1054,6 +1056,11 @@ def generate_answer(question, retrieved_chunks):
         chunks = practice_office_records(chunks, office)
 
     precheck_answer = check_contact_question(question, chunks)
+    if precheck_answer is None:
+        clarification = numeric_request_clarification(question)
+        precheck_answer = _clarification_result(clarification) if clarification else None
+    if precheck_answer is None:
+        precheck_answer = department_address_result(question, chunks)
     if precheck_answer is None and office:
         precheck_answer = grounded_practice_address(question, chunks, office)
     if precheck_answer is None:

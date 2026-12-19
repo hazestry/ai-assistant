@@ -10,6 +10,7 @@ from uuid import uuid4
 
 from club_answers import answer_club_question, build_club_directory
 from dialogue import Dialogue
+from fact_answers import department_address_result, numeric_request_clarification
 from staff_answers import answer_staff_identity, build_staff_directory
 
 from vk_formatting import (
@@ -53,6 +54,8 @@ def make_answerer(top_k=5, cache_ttl=0, *, source_buttons=False):
     clubs = build_club_directory(chunks)
 
     def answer(question):
+        if clarification := numeric_request_clarification(question):
+            return clarification
         if CALCULATOR_REQUEST.fullmatch(" ".join(question.split()).strip(" ?!.,")):
             return render_reply(question, {
                 "status": "answered",
@@ -69,6 +72,12 @@ def make_answerer(top_k=5, cache_ttl=0, *, source_buttons=False):
         identity = answer_staff_identity(question, staff)
         if identity is not None:
             return render_reply(question, identity, source_buttons)
+        directory_reply = department_address_result(question, chunks)
+        if directory_reply is not None:
+            logger.info("Адрес обработан по карточкам кафедр", extra={
+                "stage": "direct", "answer_status": directory_reply["status"],
+            })
+            return render_reply(question, directory_reply, source_buttons)
         started = time.perf_counter()
         found = hybrid_search(question, model, index, chunks, lexical_index, top_k=top_k)
         logger.info("Поиск завершён", extra={"stage": "retrieval", "duration_ms": (time.perf_counter() - started) * 1000, "chunk_count": len(found)})

@@ -1,6 +1,6 @@
 """Прямые ответы и однофрагментный контекст для узких справочных вопросов."""
 import re
-from query_processing import normalize_query
+from query_processing import ABBREVIATIONS, normalize_query
 
 
 DIRECTORY_ENTITIES = {
@@ -24,6 +24,77 @@ SCHEDULE_QUESTION = (
 def _question_text(question):
     return " ".join(question.casefold().replace("ё", "е").strip(" ?.!").split())
 
+
+
+DEPARTMENT_ADDRESS_QUESTION = re.compile(
+    r"(?:где (?:находится |расположена )?|адрес |по какому адресу (?:находится |расположена )?)"
+    r"кафедр[аы]\s+(.+)"
+)
+BELORETSK_LOCATION = re.compile(
+    r"\s+(?:в\s+белорецке|в\s+белорецком филиале|белорецкого филиала)(?: мгту)?$"
+)
+
+
+def numeric_request_clarification(question):
+    if re.fullmatch(r"(?:№\s*)?\d+", _question_text(question)):
+        return "Уточните, пожалуйста, что означает этот номер: общежитие, корпус или аудитория?"
+    return None
+
+
+def _department_name(text):
+    alias_suffix = r"\s*\([а-яa-z]{2,}\)$"
+    name = re.sub(alias_suffix, "", _question_text(text).strip(" «»\""))
+    return re.sub(alias_suffix, "", _question_text(normalize_query(name)))
+
+
+def department_address_result(question, chunks):
+    """Answer simple department address queries using only matching cards."""
+    match = DEPARTMENT_ADDRESS_QUESTION.fullmatch(_question_text(question))
+    if not match:
+        return None
+    subject = match[1]
+    if re.search(r"\b(?:телефон\w*|график\w*|режим\w*|почта|контакт\w*|заведующ\w*)\b", subject):
+        return None
+    scope = None
+    if campus := BELORETSK_LOCATION.search(subject):
+        subject = subject[:campus.start()]
+        scope = "белорецкий филиал"
+    else:
+        title, _, qualifier = subject.rpartition(" в ")
+        parent = ABBREVIATIONS.get(qualifier, "")
+        if title and parent.startswith(("институт ", "факультет ")):
+            subject, scope = title, _department_name(parent)
+    expected_name = _department_name(re.sub(r"\s+мгту$", "", subject))
+    addresses = {}
+    for chunk in chunks:
+        heading, _, body = chunk.get("text", "").partition("\n")
+        if not chunk.get("source") or not heading.casefold().startswith("кафедра "):
+            continue
+        if _department_name(heading[8:]) != expected_name:
+            continue
+        if scope:
+            affiliation = re.search(r"(?im)^подразделение:[ \t]*([^\n]+)", body)
+            if not affiliation or _department_name(re.split(r"\s+[—–]\s+|;", affiliation[1])[0]) != scope:
+                continue
+        for location in re.finditer(r"(?im)^адрес:[ \t]*([^\n]+)", body):
+            address = location[1].strip().rstrip(".")
+            addresses.setdefault(_question_text(address), (heading, address, chunk))
+    if len(addresses) != 1:
+        reply = (
+            "У меня нет подтверждённого адреса этой кафедры в указанном подразделении."
+            if scope else "У меня нет однозначно подтверждённого адреса этой кафедры. "
+            "Если укажете институт или филиал, я смогу проверить точнее."
+        )
+        return {"answer": reply, "raw_answer": reply, "status": "insufficient_context", "sources": []}
+    heading, address, chunk = next(iter(addresses.values()))
+    reply = f"{heading} — {address}."
+    return {
+        "answer": reply,
+        "raw_answer": reply,
+        "status": "answered",
+        "cacheable": True,
+        "sources": [{"title": heading, "source": chunk["source"], "chunk_id": chunk.get("chunk_id")}],
+    }
 
 
 def _direct_department_head_address(query, chunks):

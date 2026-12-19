@@ -4,13 +4,52 @@ import re
 from collections import OrderedDict
 from tempfile import TemporaryDirectory
 import unittest
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
 from bot import configure_logging, process_vk_message
 from fact_answers import compact_fact_context, find_direct_answer
+from generation import generate_answer
 
 
 class DirectFactsTests(unittest.TestCase):
+    @patch("generation.generate_text", side_effect=AssertionError("The model must not merge directory cards"))
+    def test_department_address_uses_exact_card_and_explicit_scope(self, model):
+        cards = [
+            {"text": "Белорецкий филиал\nАдрес: ул. Косоротова, 6.", "source": "https://example.org/branch"},
+            {"text": "Кафедра экономики\nГрафик: среда 12:00–14:00.", "source": "https://example.org/hours"},
+            {"text": "Главный корпус\nАудитория 601.", "source": "https://example.org/map"},
+            {"text": "Кафедра экономики\nПодразделение: Институт экономики и управления — ИЭиУ.\n"
+                     "Адрес: пр-кт Ленина, 24, каб. 202 — заведующая; каб. 204 — преподавательская.",
+             "source": "https://example.org/economics"},
+            {"text": "Кафедра бизнес-информатики и информационных технологий\n"
+                     "Подразделение: Институт энергетики и автоматизированных систем — ИЭиАС.\n"
+                     "Адрес: пр-кт Ленина, 38, ауд. 135 — кафедра.",
+             "source": "https://example.org/biit"},
+        ]
+        for question, office, link in (
+            ("Где находится кафедра экономики?", "каб. 204", "https://example.org/economics"),
+            ("Где кафедра экономики в ИЭиУ?", "каб. 204", "https://example.org/economics"),
+            ("Адрес кафедры БИиИТ", "ауд. 135", "https://example.org/biit"),
+        ):
+            with self.subTest(question=question):
+                result = generate_answer(question, cards)
+                self.assertIn(office, result["raw_answer"])
+                self.assertEqual([item["source"] for item in result["sources"]], [link])
+        for question in (
+            "Где находится кафедра экономики в Белорецком филиале?",
+            "Где кафедра экономики Белорецкого филиала?",
+            "Где кафедра экономики в ИЭиАС?",
+        ):
+            with self.subTest(question=question):
+                result = generate_answer(question, cards)
+                self.assertEqual("insufficient_context", result["status"])
+                self.assertNotIn("Косоротова", result["answer"])
+                self.assertEqual([], result["sources"])
+        result = generate_answer("6", cards)
+        self.assertEqual("clarification", result["status"])
+        self.assertIn("что означает этот номер", result["raw_answer"])
+        model.assert_not_called()
+
     def test_library_name_and_hours_come_from_matching_card(self):
         card = {
             "text": "Библиотечно-информационный комплекс\nДиректор: Тестова Анна Петровна.\nГрафик работы: пн-чт 8:00–17:00.",
