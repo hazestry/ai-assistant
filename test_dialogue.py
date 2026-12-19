@@ -79,6 +79,19 @@ class DialogueTests(unittest.TestCase):
         self.assertIn("ПГАС", result["raw_answer"])
         self.assertNotIn("₽", result["raw_answer"])
 
+    def test_dormitory_six_selects_the_house_in_the_pending_question(self):
+        for selection in ("6", "№6", "общежитие 6", "общежитие № 6"):
+            with self.subTest(selection=selection):
+                self.message("Сколько мне платить за общежитие МГТУ?")
+                self.message("заочно")
+                reply = self.message(selection)
+                self.assertIn("количество мест и площадь", reply)
+                self.assertEqual(self.message("6"), reply)
+                self.message("3 места, 38 м²")
+                self.assertIn("Дом студента № 6", self.questions[-1])
+                self.assertIn("заочная", self.questions[-1])
+                self.assertIn("3 места, 38 м²", self.questions[-1])
+
     def test_pending_is_isolated_expires_and_clears_on_a_new_question(self):
         self.message("Сколько будет ГАС?")
         self.message("во", sender=2)

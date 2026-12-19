@@ -87,6 +87,12 @@ DORM_TYPE_REPLIES = {
     "обычное": "обычное общежитие", "обычное общежитие": "обычное общежитие",
     "дом студента": "Дом студента № 6", "дом студента № 6": "Дом студента № 6",
 }
+DORM_NUMBER_SIX = re.compile(r"(?:общежити[ея]\s*)?(?:№\s*|номер\s+)?6(?:-е|-й)?")
+DORM_TYPE_QUESTION = "Вас интересует обычное общежитие или Дом студента № 6?"
+HOUSE_ROOM_QUESTION = (
+    "Какой вариант комнаты в Доме студента вы рассматриваете "
+    "(количество мест и площадь)? От этого зависит тариф."
+)
 
 
 def scholarship_clarification(question):
@@ -156,22 +162,18 @@ def dormitory_price_conditions(question):
     if not ordinary and re.search(house, query):
         if re.search(r"\b\d+\s*(?:мест\w*|комнат\w*|кв\.?\s*м|м²)", query):
             return (), None
-        return (), (
-            "Какой вариант комнаты в Доме студента вы рассматриваете "
-            "(количество мест и площадь)? От этого зависит тариф."
-        )
+        return (), HOUSE_ROOM_QUESTION
 
     if re.search(r"\b(?:льгот\w*|гсс|абитуриент\w*)\b|социальн\w*\s+стипенди\w*", query):
         return (), None
     study_forms = tuple(form for form in ("очн", "заочн") if re.search(rf"\b{form}\w*\b", query))
-    which_dormitory = "Вас интересует обычное общежитие или Дом студента № 6?"
     if not study_forms:
         clarification = "Вы учитесь очно или заочно?"
         if not ordinary:
-            clarification += " " + which_dormitory
+            clarification += " " + DORM_TYPE_QUESTION
         return (), clarification
     if not ordinary and re.search(r"\b(?:мне|меня|буду|планирую)\b", query):
-        return study_forms, which_dormitory
+        return study_forms, DORM_TYPE_QUESTION
     return study_forms, None
 
 
@@ -226,19 +228,20 @@ class Dialogue:
             return updated, next_question, PendingQuestion("scholarship", updated) if next_question else None
 
         if pending.kind == "dormitory":
-            parts = re.split(r"[,.;]|\s+и\s+", question)
-            forms = {DORM_FORM_REPLIES[normalize_label(part)] for part in parts
-                     if normalize_label(part) in DORM_FORM_REPLIES}
-            types = {DORM_TYPE_REPLIES[normalize_label(part)] for part in parts
-                     if normalize_label(part) in DORM_TYPE_REPLIES}
-            room = re.fullmatch(r"[\d\s,.а-я²-]+", label) and re.search(
-                r"\b\d+\s*(?:мест\w*|комнат\w*|кв\.?\s*м|м²)", label
-            )
-            if room and "комнаты в Доме студента" in (dormitory_price_conditions(pending.question)[1] or ""):
+            awaiting = dormitory_price_conditions(pending.question)[1] or ""
+            parts = [normalize_label(part) for part in re.split(r"[,.;]|\s+и\s+", question)]
+            if DORM_TYPE_QUESTION in awaiting:
+                parts = ["дом студента" if DORM_NUMBER_SIX.fullmatch(part) else part for part in parts]
+            forms = {DORM_FORM_REPLIES[part] for part in parts if part in DORM_FORM_REPLIES}
+            types = {DORM_TYPE_REPLIES[part] for part in parts if part in DORM_TYPE_REPLIES}
+            room = re.match(r"\d+\s*(?:мест\w*|комнат\w*|кв\.?\s*м|м²)", label)
+            if room and awaiting == HOUSE_ROOM_QUESTION:
                 updated = f"{pending.question} Параметры комнаты: {question}."
             elif forms or types:
                 details = " ".join(sorted(forms | types))
                 updated = f"{pending.question} Условия проживания: {details}."
+            elif awaiting and re.fullmatch(r"(?:№\s*|номер\s+)?\d+", label):
+                return question, awaiting, pending
             else:
                 return question, None, None
             next_question = dormitory_price_conditions(updated)[1]
