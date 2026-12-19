@@ -1,5 +1,6 @@
 """Обработка сообщений VK и вызов RAG."""
 import logging
+import re
 import time
 from collections import OrderedDict
 
@@ -14,6 +15,23 @@ WELCOME = ("Привет! Я 404 — справочный ассистент М�
            "Задайте вопрос об университете.")
 UNAVAILABLE = "Сервис временно недоступен. Попробуйте позже."
 
+STIPEND_CALCULATOR = ("Рассчитать стипендию", "http://profcom.magtu.ru/stipend_calculator/")
+STIPEND_TOPIC = re.compile(r"\b(?:стипенди[а-яё]*|стип(?:а|у|е|ы|ой|ух[а-яё]*)|гас|гсс|пгас|пгсс)\b", re.I)
+CALCULATOR_REQUEST = re.compile(
+    r"(?:(?:где|как) (?:найти|открыть) |(?:дай|пришли) ссылку на )?"
+    r"калькулятор стипендии|(?:как|где) (?:рассчитать|посчитать|прикинуть) (?:свою )?стипендию",
+    re.I,
+)
+
+
+def render_reply(question, result, source_buttons):
+    action = STIPEND_CALCULATOR if result.get("status") == "answered" and STIPEND_TOPIC.search(question) else None
+    if not source_buttons and not action:
+        return format_generation_result(result)
+    reply = format_source_reply(result, action=action)
+    return reply.plain_text if isinstance(reply, VkSourceReply) and not source_buttons else reply
+
+
 def make_answerer(top_k=5, cache_ttl=0, *, source_buttons=False):
     from hybrid_search import initialize_hybrid, hybrid_search
     from generation import generate_answer
@@ -24,20 +42,26 @@ def make_answerer(top_k=5, cache_ttl=0, *, source_buttons=False):
     staff = build_staff_directory(chunks)
 
     def answer(question):
+        if CALCULATOR_REQUEST.fullmatch(" ".join(question.split()).strip(" ?!.,")):
+            return render_reply(question, {
+                "status": "answered",
+                "raw_answer": "Ориентировочную сумму можно посмотреть в калькуляторе профкома МГТУ.",
+                "sources": [],
+            }, source_buttons)
         cached = cache.get(question)
         if cached is not None:
             logger.info("Повторный вопрос обработан из кэша", extra={"stage": "cache_hit"})
             return cached
         identity = answer_staff_identity(question, staff)
         if identity is not None:
-            return (format_source_reply if source_buttons else format_generation_result)(identity)
+            return render_reply(question, identity, source_buttons)
         started = time.perf_counter()
         found = hybrid_search(question, model, index, chunks, lexical_index, top_k=top_k)
         logger.info("Поиск завершён", extra={"stage": "retrieval", "duration_ms": (time.perf_counter() - started) * 1000, "chunk_count": len(found)})
         started = time.perf_counter()
         result = generate_answer(question, found)
         logger.info("Генератор завершил обработку", extra={"stage": "generation", "duration_ms": (time.perf_counter() - started) * 1000, "answer_status": result.get("status")})
-        rendered = (format_source_reply if source_buttons else format_generation_result)(result)
+        rendered = render_reply(question, result, source_buttons)
         # Не сохранять уточнения, отказы и технические ошибки.
         if result.get("status") == "answered" and rendered:
             cache.put(question, rendered)
