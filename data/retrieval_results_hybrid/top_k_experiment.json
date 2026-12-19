@@ -2,33 +2,33 @@
     {
         "top_k": 1,
         "evaluated_questions": 91,
-        "recall_at_k": 0.5096284667713239,
-        "precision_at_k": 0.5714285714285714,
-        "mrr_at_k": 0.5714285714285714,
-        "hit_rate_at_k": 0.5714285714285714
+        "recall_at_k": 0.520617477760335,
+        "precision_at_k": 0.5824175824175825,
+        "mrr_at_k": 0.5824175824175825,
+        "hit_rate_at_k": 0.5824175824175825
     },
     {
         "top_k": 3,
         "evaluated_questions": 91,
-        "recall_at_k": 0.7220041862899006,
-        "precision_at_k": 0.2857142857142857,
-        "mrr_at_k": 0.6703296703296703,
-        "hit_rate_at_k": 0.7802197802197802
+        "recall_at_k": 0.7329931972789115,
+        "precision_at_k": 0.28937728937728935,
+        "mrr_at_k": 0.6794871794871795,
+        "hit_rate_at_k": 0.7912087912087912
     },
     {
         "top_k": 5,
         "evaluated_questions": 91,
-        "recall_at_k": 0.7880298273155416,
-        "precision_at_k": 0.19780219780219782,
-        "mrr_at_k": 0.6857142857142857,
-        "hit_rate_at_k": 0.8461538461538461
+        "recall_at_k": 0.7990188383045526,
+        "precision_at_k": 0.2,
+        "mrr_at_k": 0.6948717948717948,
+        "hit_rate_at_k": 0.8571428571428571
     },
     {
         "top_k": 10,
         "evaluated_questions": 91,
-        "recall_at_k": 0.8620486656200942,
-        "precision_at_k": 0.11208791208791209,
-        "mrr_at_k": 0.6943354264782836,
-        "hit_rate_at_k": 0.9120879120879121
+        "recall_at_k": 0.8730376766091051,
+        "precision_at_k": 0.11318681318681319,
+        "mrr_at_k": 0.7034929356357927,
+        "hit_rate_at_k": 0.9230769230769231
     }
 ]
