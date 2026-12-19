@@ -120,6 +120,16 @@ PRACTICE_OFFICE_DETAILS = (
 )
 
 
+DIRECTORY_ENTITIES = {
+    "library_director": r"\b(?:бик|библиотечно[\s-]+информационн\w*\s+комплекс\w*)\b",
+    "campus_director": r"\b(?:студгород\w*|студенческ\w*\s+город(?:ок|ка|ку|ке|ком))\b",
+}
+DIRECTOR_TITLE = r"\bдиректор(?:а|у|е|ом)?\b"
+DIRECTOR_CARD = r"(?m)^[ \t]*(?:директор\s*:|директор\s+(?:студгород\w*|студенческ\w*\s+городка)\s*$)"
+DIRECTORY_CONTACT = r"\b(?:телефон|адрес|ауд|каб|график|режим)\b|(?:e-mail|@|\+7\s*\()"
+DIRECTORY_HOURS = r"\b(?:график|режим)\s+(?:работы|приема)\b|\b\d{1,2}[:.]\d{2}\s*[-–]\s*\d{1,2}[:.]\d{2}"
+
+
 # Определяем отдельные типы запросов, требующие уточнения выдачи
 def detect_special_intent(query):
 
@@ -131,6 +141,14 @@ def detect_special_intent(query):
     ]
     if len(practice_offices) == 1:
         return practice_offices[0]
+
+    if re.search(DIRECTOR_TITLE, text) and not re.search(r"\b(?:заместител\w*|замдиректор\w*)\b", text):
+        directory_matches = [
+            intent for intent, pattern in DIRECTORY_ENTITIES.items()
+            if re.search(pattern, text)
+        ]
+        if len(directory_matches) == 1:
+            return directory_matches[0]
 
     # Вопрос о задержке стипендии, а не об условиях назначения.
     if "стипенди" in text and re.search(PAYMENT_DELAY_PATTERN, text):
@@ -177,7 +195,7 @@ def detect_special_intent(query):
 
 # Уточняем порядок кандидатов по признакам их содержания.
 # Не используем фиксированные ID чанков или готовые ответы.
-def rerank_special_results(intent, results):
+def rerank_special_results(intent, results, query=''):
 
     for chunk in results:
 
@@ -196,6 +214,17 @@ def rerank_special_results(intent, results):
                 score += 0.015
             elif re.search(other_office, text):
                 score -= 0.030
+
+        elif intent in DIRECTORY_ENTITIES:
+            heading = text.partition("\n")[0]
+            has_entity_heading = re.search(DIRECTORY_ENTITIES[intent], heading)
+            if has_entity_heading and re.search(DIRECTOR_CARD, text):
+                score += 0.060
+                if re.search(DIRECTORY_CONTACT, text):
+                    score += 0.010
+                if re.search(r"\b(?:график\w*|режим\w*|час\w*)\b", query.lower()):
+                    if re.search(DIRECTORY_HOURS, text):
+                        score += 0.020
 
         elif intent == "scholarship_delay":
 
@@ -418,7 +447,7 @@ def rerank_results(query, results):
     special_intent = detect_special_intent(query)
 
     if special_intent:
-        return rerank_special_results(special_intent, results)
+        return rerank_special_results(special_intent, results, query)
 
     # Для остальных обычных запросов сохраняем порядок RRF.
     if not is_admin_query(query):
