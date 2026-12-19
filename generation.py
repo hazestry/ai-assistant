@@ -4,6 +4,7 @@ import re
 from pathlib import Path
 
 from dotenv import load_dotenv
+from contact_answers import check_contact_question
 
 from llm import generate_text, LLMError
 
@@ -739,10 +740,9 @@ def generate_answer(question, retrieved_chunks):
 
     chunks = filter_chunks(retrieved_chunks)
 
-    precheck_answer = check_question_before_generation(
-        question,
-        chunks
-    )
+    precheck_answer = check_contact_question(question, chunks)
+    if precheck_answer is None:
+        precheck_answer = check_question_before_generation(question, chunks)
 
 
     
