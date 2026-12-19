@@ -50,6 +50,73 @@ class DirectFactsTests(unittest.TestCase):
         self.assertIs(compact_fact_context("Где расположен Отдел практик МГТУ?", conflict), conflict)
 
 
+    def test_vtip_department_head_address(self):
+        chunk = {
+            "chunk_id": "1_1_2_024",
+            "text": (
+                "Кафедра вычислительной техники и программирования\n"
+                "Адрес: пр-кт Ленина, 38, ауд. 286 — заведующая; "
+                "ауд. 283 — кафедра."
+            ),
+            "source": "https://example.org/vtip",
+        }
+        result = find_direct_answer(
+            "Где сидит завкафедрой ВТиП?", [chunk]
+        )
+        self.assertIsNotNone(result)
+        self.assertIn("ауд. 286", result[0])
+        self.assertIs(result[1], chunk)
+
+    def test_dormitory_commandant(self):
+        chunk = {
+            "chunk_id": "4_2_009",
+            "text": (
+                "Студенческий городок и общежития — Общежитие № 5\n"
+                "г. Магнитогорск, ул. Уральская, 61\n"
+                "Комендант: Катунина Елена Вячеславовна"
+            ),
+            "source": "https://example.org/dorms",
+        }
+        result = find_direct_answer(
+            "Кто является комендантом общежития № 5?", [chunk]
+        )
+        self.assertIsNotNone(result)
+        self.assertIn("Катунина Елена Вячеславовна", result[0])
+        self.assertIs(result[1], chunk)
+        for question in (
+            "Кто может жить в общежитии № 5?",
+            "Кто комендант общежития № 5 и какой у него телефон?",
+        ):
+            with self.subTest(question=question):
+                self.assertIsNone(find_direct_answer(question, [chunk]))
+
+
+    def test_college_certificate_deadline(self):
+        chunk = {
+            "chunk_id": "2_3_013",
+            "text": (
+                "В какие сроки выдают справку об обучении студентам колледжа "
+                "после отчисления?\n"
+                "При отчислении в предыдущие годы срок составляет до 30 "
+                "календарных дней с момента подачи заявления."
+            ),
+            "source": "https://example.org/certificate",
+        }
+        result = find_direct_answer(
+            "Сколько делают справку об обучении в колледже, "
+            "если меня отчислили в прошлом году?",
+            [chunk],
+        )
+        self.assertIsNotNone(result)
+        self.assertIn("30 календарных дней", result[0])
+        self.assertIs(result[1], chunk)
+        self.assertIsNone(find_direct_answer(
+            "Где забрать справку об обучении в колледже, если меня отчислили в прошлом году?",
+            [chunk],
+        ))
+
+
+
 class FileLogTests(unittest.TestCase):
     def test_stages_share_request_id_without_message_contents(self):
         root = logging.getLogger()

@@ -62,6 +62,32 @@ class StudentServiceRegressions(unittest.TestCase):
         self.assertEqual(result["status"], "insufficient_context")
         self.assertEqual(result["sources"], [])
 
+    def test_ambiguous_scholarship_requires_type_and_education_level(self):
+        result = self.direct(
+            "Сколько у меня будет стипендия?",
+            ["3_1_1_002", "3_1_2_002"],
+        )
+        self.assertEqual(result["status"], "clarification")
+        self.assertEqual(result["sources"], [])
+        self.assertIn("ГАС, ГСС или ПГАС", result["raw_answer"])
+        self.assertIn("ВО или СПО", result["raw_answer"])
+
+    def test_known_scholarship_type_still_requires_education_level(self):
+        result = self.direct(
+            "Сколько будет ГАС?",
+            ["3_1_1_002"],
+        )
+        self.assertEqual(result["status"], "clarification")
+        self.assertIn("ВО или СПО", result["raw_answer"])
+
+    def test_known_education_level_still_requires_scholarship_type(self):
+        result = self.direct(
+            "Сколько будет стипендия в СПО?",
+            ["3_1_2_002"],
+        )
+        self.assertEqual(result["status"], "clarification")
+        self.assertIn("ГАС, ГСС или ПГАС", result["raw_answer"])
+
     def test_regular_rule_does_not_override_other_intents(self):
         for question in (
             "Сколько составляет стипендия?",

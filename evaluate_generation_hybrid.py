@@ -128,6 +128,16 @@ def calculate_summary(results):
     }
 
 
+def save_results(results):
+    BENCHMARK_DIR.mkdir(parents=True, exist_ok=True)
+    temp_path = RESULTS_PATH.with_suffix('.jsonl.tmp')
+    with temp_path.open('w', encoding='utf-8') as file:
+        for item in results:
+            file.write(json.dumps(item, ensure_ascii=False) + '\n')
+    temp_path.replace(RESULTS_PATH)
+
+
+
 def main():
     print("Проверяем подключение к Ollama...")
     check_ollama()
@@ -188,6 +198,7 @@ def main():
             ],
             "error": error_message,
         })
+        save_results(results)
         print("Статус:", status)
         print("Найденные ID:", [item.get("chunk_id") for item in retrieved])
 

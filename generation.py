@@ -36,6 +36,16 @@ INSUFFICIENT_ANSWER = (
     "к соответствующему подразделению университета."
 )
 
+def _clarification_result(answer):
+    """Return a clarification without claiming that a factual answer was given."""
+    return {
+        "answer": answer,
+        "status": "clarification",
+        "sources": [],
+        "cacheable": False,
+    }
+
+
 def _service_result(answer, chunk=None):
     """Use only the source of the fragment that substantiates the answer."""
     sources = []
@@ -189,7 +199,7 @@ def check_dormitory_price(question, chunks):
     if not ordinary and re.search(house, query):
         if re.search(r"\b\d+\s*(?:мест\w*|комнат\w*|кв\.?\s*м)", query):
             return None
-        return _service_result(
+        return _clarification_result(
             "Какой вариант комнаты в Доме студента вы рассматриваете "
             "(количество мест и площадь)? От этого зависит тариф."
         )
@@ -206,11 +216,11 @@ def check_dormitory_price(question, chunks):
         question_about_form = "Вы учитесь очно или заочно?"
         if not ordinary:
             question_about_form += " Вас интересует обычное общежитие или Дом студента № 6?"
-        return _service_result(question_about_form)
+        return _clarification_result(question_about_form)
 
     personal_price = re.search(r"\b(?:мне|меня|буду|планирую)\b", query)
     if personal_price and not ordinary:
-        return _service_result("Вас интересует обычное общежитие или Дом студента № 6?")
+        return _clarification_result("Вас интересует обычное общежитие или Дом студента № 6?")
 
     rates = {}
     for chunk in chunks:
@@ -280,7 +290,10 @@ def check_question_before_generation(question, chunks):
 
     # Уточнение неоднозначных вопросов о размере стипендии
     asks_scholarship_amount = (
-        "стипенд" in question_lower
+        (
+            "стипенд" in question_lower
+            or bool(re.search(r"\b(?:гас|гсс|пгас)\b", question_lower))
+        )
         and any(
             word in question_lower
             for word in (
@@ -293,14 +306,33 @@ def check_question_before_generation(question, chunks):
         )
     )
 
-    if asks_scholarship_amount and not chunks:
-        return (
-            "Размер стипендии зависит от её вида, уровня образования "
-            "и условий назначения. Уточните, пожалуйста: "
-            "вас интересует государственная академическая, "
-            "социальная или повышенная стипендия? "
-            "Вы обучаетесь на уровне ВО или СПО?"
-        )
+    if asks_scholarship_amount:
+        has_type = bool(re.search(
+            r"\b(?:гас|гсс|пгас|академическ\w*|"
+            r"социальн\w*|повышенн\w*)\b",
+            question_lower,
+        ))
+        has_level = bool(re.search(
+            r"\b(?:во|спо|высш\w*|колледж\w*|"
+            r"бакалавриат\w*|специалитет\w*|аспирантур\w*)\b",
+            question_lower,
+        ))
+
+        if not has_type or not has_level:
+            missing = []
+            if not has_type:
+                missing.append(
+                    "какая именно стипендия вас интересует "
+                    "(ГАС, ГСС или ПГАС)"
+                )
+            if not has_level:
+                missing.append(
+                    "обучаетесь ли вы на уровне ВО или СПО"
+                )
+
+            return _clarification_result(
+                "Уточните, пожалуйста: " + "; ".join(missing) + "?"
+            )
 
     # Запись на пересдачу через образовательный портал
     asks_retake_via_portal = (

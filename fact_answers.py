@@ -1,5 +1,6 @@
 """Прямые ответы и однофрагментный контекст для узких справочных вопросов."""
 import re
+from query_processing import normalize_query
 
 
 DIRECTORY_ENTITIES = {
@@ -24,9 +25,177 @@ def _question_text(question):
     return " ".join(question.casefold().replace("ё", "е").strip(" ?.!").split())
 
 
+
+def _direct_department_head_address(query, chunks):
+    """Resolve the office of a specifically named department head."""
+    normalized = normalize_query(query).casefold()
+
+    asks_location = re.search(
+        r"\b(?:где|адрес|кабинет|аудитори|куда|сидит)\w*\b",
+        normalized,
+    )
+    asks_head = re.search(
+        r"\b(?:заведующ|заведующую|завкафедр)\w*",
+        normalized,
+    )
+
+    if not asks_location or not asks_head:
+        return None
+
+    for chunk in chunks:
+        lines = chunk.get("text", "").splitlines()
+        if not lines or not chunk.get("source"):
+            continue
+
+        heading = lines[0].strip()
+        normalized_heading = normalize_query(heading).casefold()
+
+        if not heading.casefold().startswith("кафедра "):
+            continue
+        department_name = normalized_heading.removeprefix("кафедра ").strip()
+        if not department_name or department_name not in normalized:
+            continue
+
+        for line in lines[1:]:
+            match = re.match(r"Адрес:\s*(.+)", line.strip(), re.I)
+            if not match:
+                continue
+
+            for part in match.group(1).split(";"):
+                if not re.search(r"заведующ", part, re.I):
+                    continue
+
+                address = re.split(r"\s+[—–]\s+", part, maxsplit=1)[0].strip()
+                if address:
+                    return (
+                        f"Заведующая кафедрой {heading[8:].strip()}: "
+                        f"{address}.",
+                        chunk,
+                    )
+    return None
+
+
+def _direct_dormitory_commandant(query, chunks):
+    """Resolve a commandant from the exact dormitory card."""
+    text = query.casefold()
+    if not re.search(r"\bкомендант\w*\b", text):
+        return None
+    if not re.search(r"\b(?:кто|фамили\w*|имя|зовут)\b", text):
+        return None
+    if re.search(r"\b(?:телефон\w*|адрес\w*|час\w*|режим\w*|почт\w*|контакт\w*)\b", text):
+        return None
+
+    dorms = re.findall(
+        r"\bобщежити\w*\s*(?:№\s*)?(\d{1,3})\b",
+        query.casefold(),
+    )
+    if len(dorms) != 1:
+        return None
+
+    dorm_number = int(dorms[0])
+    matches = []
+
+    for chunk in chunks:
+        lines = chunk.get("text", "").splitlines()
+        if not lines or not chunk.get("source"):
+            continue
+
+        heading = lines[0].casefold()
+        heading_match = re.search(
+            r"общежити\w*\s*№\s*(\d+)",
+            heading,
+        )
+        if not heading_match or int(heading_match.group(1)) != dorm_number:
+            continue
+
+        for line in lines[1:]:
+            match = re.fullmatch(
+                r"\s*Комендант:\s*(.+?)\s*",
+                line,
+                re.I,
+            )
+            if match:
+                matches.append((match.group(1), chunk))
+
+    if len({name for name, _ in matches}) != 1 or not matches:
+        return None
+
+    name, chunk = matches[0]
+    return (
+        f"Комендант общежития № {dorm_number} — {name}.",
+        chunk,
+    )
+
+
+def _direct_college_certificate_deadline(query, chunks):
+    """Resolve the deadline for a certificate after earlier-year expulsion."""
+    q = query.casefold()
+
+    asks_certificate = (
+        re.search(r"\bсправк\w*\b", q)
+        and re.search(r"\bобучени\w*\b", q)
+    )
+    asks_college = bool(
+        re.search(r"\b(?:колледж\w*|спо)\b", q)
+    )
+    asks_expelled = bool(
+        re.search(r"\bотчисл\w*\b", q)
+    )
+    asks_previous_year = bool(
+        re.search(
+            r"прошл\w*\s+год|предыдущ\w*\s+год|ранн\w*",
+            q,
+        )
+    )
+
+    asks_deadline = bool(re.search(
+        r"\b(?:срок\w*|как долго|сколько (?:дела\w*|готов\w*|ждать|дней)|через сколько|когда)\b",
+        q,
+    ))
+    if not all((
+        asks_certificate,
+        asks_deadline,
+        asks_college,
+        asks_expelled,
+        asks_previous_year,
+    )):
+        return None
+
+    for chunk in chunks:
+        text = chunk.get("text", "")
+        if not chunk.get("source"):
+            continue
+
+        match = re.search(
+            r"При отчислении в предыдущие годы "
+            r"срок составляет до 30 календарных дней "
+            r"с момента подачи заявления\.",
+            text,
+            re.I,
+        )
+        if match:
+            return (
+                "При отчислении в предыдущие годы справку "
+                "об обучении в колледже выдают в срок "
+                "до 30 календарных дней с момента подачи заявления.",
+                chunk,
+            )
+
+    return None
+
+
 def find_direct_answer(question, chunks):
     """Вернуть ответ с одним подтверждающим фрагментом при однозначном совпадении."""
     query = _question_text(question)
+
+    for resolver in (
+        _direct_college_certificate_deadline,
+        _direct_dormitory_commandant,
+        _direct_department_head_address,
+    ):
+        result = resolver(query, chunks)
+        if result is not None:
+            return result
     if re.fullmatch(SCHEDULE_QUESTION, query):
         for chunk in chunks:
             link = chunk.get("source", "")

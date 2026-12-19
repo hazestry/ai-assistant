@@ -6,7 +6,7 @@ from generation import check_dormitory_price
 class DormitoryPriceTests(unittest.TestCase):
     def test_unspecified_price_asks_for_both_conditions_even_without_context(self):
         result = check_dormitory_price("Сколько мне платить за общежитие?", [])
-        self.assertEqual(result["status"], "insufficient_context")
+        self.assertEqual(result["status"], "clarification")
         self.assertIn("очно или заочно", result["answer"])
         self.assertIn("Дом студента", result["answer"])
         self.assertEqual(result["sources"], [])
