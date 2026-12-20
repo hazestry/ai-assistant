@@ -39,6 +39,15 @@ ollama list
 
 ## Документация
 
+Материалы участницы № 2 из [интеграционной ветки](https://github.com/hazestry/ai-assistant/tree/integration/verified-20261219):
+
+- [Документация базы знаний: 555 чанков, источники и порядок обновления](https://github.com/hazestry/ai-assistant/blob/bad7108cf567e52537766c2099e13676728d102b/docs/knowledge_base.md)
+- [Личный вклад Аглаи Маловой и история коммитов](https://github.com/hazestry/ai-assistant/blob/bad7108cf567e52537766c2099e13676728d102b/docs/participant2_contribution.md)
+- [Независимая оценка ответов: разметка и пересчёт метрик](https://github.com/hazestry/ai-assistant/blob/bad7108cf567e52537766c2099e13676728d102b/evaluation/independent_generation/README.md)
+- [Отчёт о проверке интеграционной сборки от 20 декабря](https://github.com/hazestry/ai-assistant/blob/bad7108cf567e52537766c2099e13676728d102b/docs/final_verification_20_12.md)
+
+Документация ветки `main`:
+
 - [Тестирование в Codespaces и инструкция для команды](docs/codespaces.md)
 - [Подтверждённые результаты и оставшиеся задачи участницы №1](docs/participant1_status.md)
 - [Образ ассистента](docs/assistant_persona.md)
@@ -50,4 +59,7 @@ ollama list
 
 ## Команда
 
-Участница 1 — VK-бот и интеграция; участница 2 — база знаний; участница 3 — поиск; участница 4 — генерация и оценка ответов.
+- Участница № 1: VK-бот и интеграция.
+- **Аглая Малова, участница № 2:** база знаний и чанки, 25 тестовых сценариев, независимая оценка ответов и исправления бота по итогам тестирования.
+- Участница № 3: поиск.
+- Участница № 4: генерация ответов.
