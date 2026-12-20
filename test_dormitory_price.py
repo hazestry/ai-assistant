@@ -1,6 +1,7 @@
 import unittest
 
-from generation import check_dormitory_price
+from dialogue import scholarship_clarification
+from generation import check_dormitory_price, check_dormitory_services, check_scholarship_amount
 
 
 HOUSE_RATES = {
@@ -14,6 +15,26 @@ HOUSE_RATES = {
 
 
 class DormitoryPriceTests(unittest.TestCase):
+    def test_gss_housing_rate_does_not_trigger_scholarship_clarification(self):
+        question = "общага скок стоит если гсс"
+        chunk = {
+            "text": "Тарифы\nДля студентов, получающих ГСС – 1200 руб. / месяц.",
+            "source": "https://example.org/rates",
+        }
+        self.assertIsNone(scholarship_clarification(question))
+        self.assertIn("1200 ₽", check_dormitory_services(question, [chunk])["answer"])
+
+    def test_academic_award_uses_the_rate_for_all_excellent_grades(self):
+        chunks = [
+            {"text": "Условия после первой сессии: 70% за все оценки «отлично».", "source": "https://example.org/rules"},
+            {"text": "Размер ГАС без уральского коэффициента.\nУровень: СПО\n"
+                     "С надбавкой 40%: 1 834 ₽\nС надбавкой 70%: 2 227 ₽", "source": "https://example.org/amounts"},
+        ]
+        result = check_scholarship_amount("гас спо все пятерки", chunks)
+        self.assertIn("2 227 ₽", result["answer"])
+        self.assertNotIn("1 834", result["answer"])
+        self.assertEqual(len(result["sources"]), 2)
+
     def test_unspecified_price_asks_for_both_conditions_even_without_context(self):
         result = check_dormitory_price("Сколько мне платить за общежитие?", [])
         self.assertEqual(result["status"], "clarification")

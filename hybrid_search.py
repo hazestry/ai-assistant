@@ -3,7 +3,10 @@ import re
 from retrieval import initialize_retrieval, search
 from lexical_search import create_lexical_index, lexical_search
 from embeddings import create_embeddings
-from query_processing import PAYMENT_DELAY_PATTERN, normalize_query
+from query_processing import (
+    DORM_CAPACITY_QUESTION, DORM_PRIORITY_QUESTION, DORM_VACANCY_QUESTION, PAYMENT_DELAY_PATTERN,
+    dormitory_card_number, is_dormitory_query, normalize_query, normalize_short_query, requested_dorm_number,
+)
 from room_notation import requested_room_suffix, room_suffix_meaning
 from fact_answers import DIRECTORY_ENTITIES
 from dialogue import dormitory_price_request
@@ -120,8 +123,6 @@ DIRECTOR_TITLE = r"\bдиректор(?:а|у|е|ом)?\b"
 DIRECTOR_CARD = r"(?m)^[ \t]*(?:директор\s*:|директор\s+(?:студгород\w*|студенческ\w*\s+городка)\s*$)"
 DIRECTORY_CONTACT = r"\b(?:телефон|адрес|ауд|каб|график|режим)\b|(?:e-mail|@|\+7\s*\()"
 DIRECTORY_HOURS = r"\b(?:график|режим)\s+(?:работы|приема)\b|\b\d{1,2}[:.]\d{2}\s*[-–]\s*\d{1,2}[:.]\d{2}"
-DORM_NUMBER = re.compile(r"\b(?:общежити|общаг)\w*\s*(?:№\s*|номер\s+)?(\d+)\b")
-DORM_CAPACITY = r"\b(?:сколько|количество|число)\s+(?:всего\s+)?мест\b"
 GAS_LEVEL = r"\b(во|спо)\b"
 
 
@@ -170,13 +171,15 @@ def detect_special_intent(query):
     if schedule_query:
         return "class_schedule"
 
-    if DORM_NUMBER.search(text) and not re.search(r"\b(?:телефон\w*|позвон\w*|паспортист\w*)\b", text):
+    if requested_dorm_number(text) is not None and not re.search(r"\bпаспортист\w*\b", text):
+        if re.search(r"\b(?:телефон\w*|позвон\w*)\b", text):
+            return "dorm_phone"
         if re.search(r"\bкомендант\w*\b", text):
             return "dorm_commandant"
-        if re.search(DORM_CAPACITY, text) and not re.search(r"\b(?:свободн\w*|остал\w*)\b", text):
+        if re.search(DORM_CAPACITY_QUESTION, text) and not re.search(DORM_VACANCY_QUESTION, text):
             return "dorm_capacity"
 
-    if "общежити" in text and re.search(r"\b(?:первоочеред\w*|внеочеред\w*)\b", text):
+    if is_dormitory_query(text) and re.search(DORM_PRIORITY_QUESTION, text):
         return "priority_dormitory"
 
     dorm_price = dormitory_price_request(query)
@@ -229,7 +232,7 @@ def rerank_special_results(intent, results, query=''):
         )
 
     normalized = normalize_query(query).casefold()
-    dorm = DORM_NUMBER.search(normalized)
+    dorm = requested_dorm_number(normalized) if intent in {"dorm_commandant", "dorm_capacity"} else None
     level = re.search(GAS_LEVEL, normalized)
     for chunk in results:
 
@@ -237,11 +240,10 @@ def rerank_special_results(intent, results, query=''):
         title = chunk.get("title", "").lower()
         score = chunk["rrf_score"]
 
-        if intent in {"dorm_commandant", "dorm_capacity"} and dorm:
+        if intent in {"dorm_commandant", "dorm_capacity"} and dorm is not None:
             heading = text.partition("\n")[0]
-            number = DORM_NUMBER.search(heading)
             detail = r"(?m)^комендант:" if intent == "dorm_commandant" else r"(?m)^количество мест для проживания\b"
-            if number and int(number[1]) == int(dorm[1]) and re.search(detail, text):
+            if dormitory_card_number(heading) == dorm and re.search(detail, text):
                 score += 0.060
 
         elif intent == "priority_dormitory":
@@ -363,29 +365,22 @@ def rerank_results(query, results):
 
     # Проверяем, интересует ли пользователя телефон
     # конкретного общежития.
+    query_lower = normalize_short_query(query).casefold()
     phone_query = bool(
         re.search(r"\b(?:телефон\w*|номер телефона|позвон\w*)\b",
-                  query.lower())
+                  query_lower)
     )
 
     # Извлекаем номер общежития из пользовательского запроса.
-    dorm_match = re.search(
-        r"\bобщежити\w*\s*(?:№|номер|n)?\s*(\d+)\b",
-        query.lower()
-    )
+    dorm_number = requested_dorm_number(query_lower) if phone_query else None
 
     # Проверяем, спрашивает ли пользователь именно о паспортисте.
     # В таком случае нельзя отдавать приоритет телефонам общежитий.
-    is_passport_query = bool(
-        re.search(r"\bпаспортист\w*\b", query.lower())
-    )
+    is_passport_query = bool(re.search(r"\bпаспортист\w*\b", query_lower))
 
     # Дополнительное ранжирование карточек общежитий
     # применяем только тогда, когда вопрос НЕ о паспортисте.
-    if phone_query and dorm_match and not is_passport_query:
-
-        # Получаем номер нужного общежития.
-        dorm_number = dorm_match.group(1)
+    if dorm_number is not None and not is_passport_query:
 
         for chunk in results:
 
@@ -396,13 +391,7 @@ def rerank_results(query, results):
             score = chunk["rrf_score"]
 
             # Ищем упоминание именно нужного общежития.
-            exact_dorm = bool(
-                re.search(
-                    rf"\bобщежити\w*\s*(?:№|номер|n)?\s*"
-                    rf"0*{re.escape(dorm_number)}\b",
-                    text
-                )
-            )
+            exact_dorm = dormitory_card_number(text.partition("\n")[0]) == dorm_number
 
             # Проверяем наличие телефона во фрагменте.
             has_phone = bool(
@@ -437,9 +426,6 @@ def rerank_results(query, results):
     # --------------------------------------------------
     # Дополнительное ранжирование вопросов о пересдачах
     # --------------------------------------------------
-
-    # Приводим пользовательский запрос к нижнему регистру.
-    query_lower = query.lower()
 
     # Проверяем, спрашивает ли пользователь именно
     # о записи или регистрации на пересдачу.

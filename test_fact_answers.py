@@ -120,6 +120,7 @@ class DirectFactsTests(unittest.TestCase):
             "Кто является комендантом общежития № 5?", [chunk]
         )
         self.assertIsNotNone(result)
+        self.assertIn("Катунина", find_direct_answer("коменаднт пятой общаги", [chunk])[0])
         self.assertIn("Катунина Елена Вячеславовна", result[0])
         self.assertIs(result[1], chunk)
         for question in (

@@ -4,6 +4,7 @@ from unittest.mock import Mock, patch
 import numpy as np
 
 from hybrid_search import detect_special_intent, hybrid_search, rerank_results
+from query_processing import normalize_short_query, requested_dorm_number
 
 
 class DirectorySearchTests(unittest.TestCase):
@@ -51,6 +52,7 @@ class DirectorySearchTests(unittest.TestCase):
         self.assertIs(rerank_results("Сколько всего мест в общежитии 6?", [wrong, tariff, house])[0], house)
         self.assertIsNone(detect_special_intent("Сколько свободных мест в общежитии 6 сейчас?"))
         self.assertEqual(detect_special_intent("Кто комендант общаги № 10?"), "dorm_commandant")
+        self.assertEqual(detect_special_intent("какая вметсимость третьей общаги"), "dorm_capacity")
 
     def test_ordinary_dormitory_rates_exclude_student_house(self):
         regular = {
@@ -59,6 +61,12 @@ class DirectorySearchTests(unittest.TestCase):
         }
         house = {"text": "Дом студента\nТариф: 4100 руб.", "rrf_score": 0.032}
         self.assertIs(rerank_results("Какой тариф у очников в обычном общежитии?", [house, regular])[0], regular)
+
+    def test_short_dormitory_references_do_not_change_other_topics_or_guess_between_numbers(self):
+        self.assertEqual(requested_dorm_number("комендант общежития номер девять"), 9)
+        self.assertEqual(requested_dorm_number("телефон 10 обж"), 10)
+        self.assertIsNone(requested_dorm_number("телефон общежитий 10–11"))
+        self.assertEqual(normalize_short_query("расписание ОБЖ 3 группа"), "расписание ОБЖ 3 группа")
 
     def test_hybrid_search_reuses_query_vector_for_bm25_only_matches(self):
         vector = np.array([[1.0, 0.0]], dtype=np.float32)

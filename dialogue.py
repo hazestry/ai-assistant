@@ -5,7 +5,9 @@ import time
 from collections import OrderedDict
 from dataclasses import dataclass
 
-from query_processing import ABBREVIATIONS
+from query_processing import (
+    ABBREVIATIONS, DORM_PRIORITY_QUESTION, is_dormitory_query, normalize_short_query,
+)
 
 
 CLARIFY_DEAN = "Уточните, пожалуйста, свой институт или факультет — тогда смогу подсказать адрес деканата."
@@ -100,7 +102,9 @@ BED_COUNT = re.compile(r"\b(\d+)\s*койко[-\s]мест\w*\b")
 
 
 def scholarship_clarification(question):
-    label = normalize_label(question)
+    label = normalize_label(normalize_short_query(question))
+    if dormitory_price_request(label):
+        return None
     if not (re.search(SCHOLARSHIP_WORD, label) and re.search(SCHOLARSHIP_AMOUNT, label)):
         return None
     if re.search(r"\b(?:выплат\w*|выплач\w*|перечисл\w*|пришл\w*|дат\w*|числ\w*)\b", label):
@@ -114,18 +118,23 @@ def scholarship_clarification(question):
 
 
 def scholarship_amount_query(question):
-    query = normalize_label(question)
+    query = normalize_label(normalize_short_query(question))
     query = re.sub(r"[?.!]?\s+уровень образования:\s*", " для ", query)
     query = re.sub(r"[?.!]?\s+вид стипендии:\s*(гас|гсс|пгас)\b", r" (\1)", query)
     return query
 
 
 def scholarship_base_fact(question, chunks):
+    query = scholarship_amount_query(question)
+    query = re.sub(r"\s+без\s+(?:уральского\s+)?(?:коэффициента|коэффа|коэфа)$", "", query)
+    if shorthand := re.fullmatch(r"(сколько|размер) (гас|гсс) (во|спо)|(гас|гсс) (во|спо) (?:сколько|размер)", query):
+        query = f"сколько {shorthand[2] or shorthand[4]} в {shorthand[3] or shorthand[5]}"
+    query = re.sub(r"^(сколько (?:будет )?|размер )социальн(?:ая|ой) стипенди[яи] ", r"\1гсс ", query)
     match = re.fullmatch(
         r"(?:сколько (?:будет )?|(?:базовый )?размер )"
         r"(?:(гас|гсс) (?:в|для) (во|спо)|стипенди[яи] (?:в|для) (во|спо) \((гас|гсс)\)"
         r"|стипенди[яи] \((гас|гсс)\) для (во|спо))",
-        scholarship_amount_query(question),
+        query,
     )
     if not match:
         return None
@@ -151,14 +160,22 @@ def scholarship_base_fact(question, chunks):
 
 
 def dormitory_price_request(question):
-    query = normalize_label(question)
+    query = normalize_label(normalize_short_query(question))
     asks_price = re.search(
         r"\b(?:денег|стоимост\w*|стоит|цен\w*|тариф\w*|оплат\w*|плат\w*)\b"
         r"|\bсколько\s+(?:за\s+)?(?:проживание|общежити\w*)\b", query,
     )
-    mentions_dormitory = re.search(r"\bобщежити\w*\b|\bдом\w*\s+студент\w*\b", query)
-    other_expense = re.search(r"\b(?:интернет\w*|парковк\w*|штраф\w*|пени|задолженност\w*|срок\w*)\b", query)
-    if not asks_price or not mentions_dormitory or other_expense:
+    asks_price = asks_price or (
+        query.endswith(" сколько")
+        and re.search(r"\b(?:обычн\w*|очн\w*|заочн\w*)\b", query)
+        and not re.search(r"\bмест\w*\b", query)
+    )
+    other_request = re.search(
+        r"\b(?:интернет\w*|парковк\w*|штраф\w*|пени|задолженност\w*|срок\w*|"
+        r"телефон\w*|позвон\w*)\b|" + DORM_PRIORITY_QUESTION,
+        query,
+    )
+    if not asks_price or other_request or not is_dormitory_query(query):
         return None
 
     house = r"(?:дом(?:е|а|у|ом)?\s+студент(?:а|ов)|общежити\w*\s*№?\s*6\b)"

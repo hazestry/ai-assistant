@@ -9,8 +9,10 @@ from pathlib import Path
 from uuid import uuid4
 
 from club_answers import answer_club_question, build_club_directory
-from dialogue import Dialogue, dormitory_price_request
+from contact_answers import check_contact_question
+from dialogue import Dialogue
 from fact_answers import department_address_result, numeric_request_clarification
+from query_processing import is_dormitory_query
 from staff_answers import answer_staff_identity, build_staff_directory
 
 from vk_formatting import (
@@ -78,12 +80,18 @@ def make_answerer(top_k=5, cache_ttl=0, *, source_buttons=False):
                 "stage": "direct", "answer_status": directory_reply["status"],
             })
             return render_reply(question, directory_reply, source_buttons)
-        price_request = dormitory_price_request(question)
-        if price_request is not None and price_request[1] == "house":
-            from generation import check_dormitory_price
+        if is_dormitory_query(question):
+            from generation import check_dormitory_services
 
-            result = check_dormitory_price(question, chunks)
-            logger.info("Тариф проверен по таблице Дома студента", extra={
+            result = check_contact_question(question, chunks) or check_dormitory_services(question, chunks)
+        elif STIPEND_TOPIC.search(question):
+            from generation import check_scholarship_amount
+
+            result = check_scholarship_amount(question, chunks)
+        else:
+            result = None
+        if result is not None:
+            logger.info("Ответ найден в справочных записях", extra={
                 "stage": "direct", "answer_status": result["status"],
             })
             return render_reply(question, result, source_buttons)

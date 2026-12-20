@@ -1,6 +1,9 @@
 """Прямые ответы и однофрагментный контекст для узких справочных вопросов."""
 import re
-from query_processing import ABBREVIATIONS, normalize_query
+from query_processing import (
+    ABBREVIATIONS, DORM_CAPACITY_QUESTION, DORM_VACANCY_QUESTION, dormitory_card_number,
+    normalize_query, normalize_short_query, requested_dorm_number,
+)
 
 
 DIRECTORY_ENTITIES = {
@@ -146,56 +149,41 @@ def _direct_department_head_address(query, chunks):
     return None
 
 
-def _direct_dormitory_commandant(query, chunks):
-    """Resolve a commandant from the exact dormitory card."""
-    text = query.casefold()
-    if not re.search(r"\bкомендант\w*\b", text):
+def dormitory_directory_fact(query, chunks):
+    """Resolve a name or the total capacity from the exact dormitory card."""
+    text = normalize_short_query(query).casefold()
+    if re.search(r"\b(?:телефон\w*|адрес\w*|час\w*|режим\w*|почт\w*|контакт\w*|стать|жалоб\w*)\b", text):
         return None
-    if not re.search(r"\b(?:кто|фамили\w*|имя|зовут)\b", text):
+    capacity = bool(re.search(DORM_CAPACITY_QUESTION, text))
+    if capacity and re.search(DORM_VACANCY_QUESTION, text):
         return None
-    if re.search(r"\b(?:телефон\w*|адрес\w*|час\w*|режим\w*|почт\w*|контакт\w*)\b", text):
+    if not capacity and not re.search(r"\bкомендант\w*\b", text):
         return None
-
-    dorms = re.findall(
-        r"\bобщежити\w*\s*(?:№\s*)?(\d{1,3})\b",
-        query.casefold(),
-    )
-    if len(dorms) != 1:
+    dorm_number = requested_dorm_number(text)
+    if dorm_number is None:
         return None
-
-    dorm_number = int(dorms[0])
-    matches = []
-
+    field = (r"Количество мест для проживания\s*[–—:-]\s*(\d+)" if capacity else r"Комендант:\s*(.+)")
+    matches = {}
     for chunk in chunks:
         lines = chunk.get("text", "").splitlines()
-        if not lines or not chunk.get("source"):
+        if not lines or not chunk.get("source") or dormitory_card_number(lines[0]) != dorm_number:
             continue
-
-        heading = lines[0].casefold()
-        heading_match = re.search(
-            r"общежити\w*\s*№\s*(\d+)",
-            heading,
-        )
-        if not heading_match or int(heading_match.group(1)) != dorm_number:
-            continue
-
         for line in lines[1:]:
-            match = re.fullmatch(
-                r"\s*Комендант:\s*(.+?)\s*",
-                line,
-                re.I,
-            )
-            if match:
-                matches.append((match.group(1), chunk))
-
-    if len({name for name, _ in matches}) != 1 or not matches:
+            if match := re.fullmatch(field, line.strip().rstrip("."), re.I):
+                matches.setdefault(match[1], chunk)
+    if len(matches) != 1:
         return None
-
-    name, chunk = matches[0]
-    return (
-        f"Комендант общежития № {dorm_number} — {name}.",
-        chunk,
-    )
+    value, chunk = next(iter(matches.items()))
+    if capacity:
+        last_two = int(value) % 100
+        if last_two % 10 == 1 and last_two != 11:
+            unit = "место"
+        elif last_two % 10 in (2, 3, 4) and not 12 <= last_two <= 14:
+            unit = "места"
+        else:
+            unit = "мест"
+        return f"Общая вместимость общежития № {dorm_number} — {value} {unit}.", chunk
+    return f"Комендант общежития № {dorm_number} — {value}.", chunk
 
 
 def _direct_college_certificate_deadline(query, chunks):
@@ -261,7 +249,7 @@ def find_direct_answer(question, chunks):
 
     for resolver in (
         _direct_college_certificate_deadline,
-        _direct_dormitory_commandant,
+        dormitory_directory_fact,
         _direct_department_head_address,
     ):
         result = resolver(query, chunks)

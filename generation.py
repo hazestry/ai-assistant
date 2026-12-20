@@ -12,9 +12,13 @@ from dialogue import (
     scholarship_amount_query, scholarship_base_fact, scholarship_clarification,
 )
 from fact_answers import (
-    compact_fact_context, department_address_result, find_direct_answer, numeric_request_clarification,
+    compact_fact_context, department_address_result, dormitory_directory_fact,
+    find_direct_answer, numeric_request_clarification,
 )
-from query_processing import PAYMENT_DELAY_PATTERN, normalize_query
+from query_processing import (
+    DORM_PRIORITY_QUESTION, DORM_VACANCY_QUESTION, PAYMENT_DELAY_PATTERN,
+    is_dormitory_query, normalize_query, normalize_short_query,
+)
 from room_notation import requested_room_suffix, room_suffix_meaning
 
 from llm import generate_text, LLMError
@@ -196,6 +200,18 @@ def check_dormitory_price(question, chunks):
     request = dormitory_price_request(question)
     if request is not None and request[1] == "house":
         return _house_service_rate(request[0], chunks)
+    if request and re.search(r"\bгсс\b|социальн\w*\s+стипенди\w*", request[0]):
+        rates = {}
+        for chunk in chunks:
+            if chunk.get("source") and (match := re.search(
+                r"(?im)^Для студентов, получающих ГСС\s*[–—:-]\s*(\d[\d ]*) руб\.\s*/\s*месяц\b",
+                chunk["text"],
+            )):
+                rates.setdefault(match[1], chunk)
+        if len(rates) == 1:
+            amount, chunk = next(iter(rates.items()))
+            return _service_result(f"Для получателей ГСС тариф в обычном общежитии — {amount} ₽ в месяц.", chunk)
+        return None
     if not study_forms:
         return None
 
@@ -281,6 +297,73 @@ def _house_service_rate(query, chunks):
         "Сумму по договору найма уточните отдельно.",
         next(iter(options.values())),
     )
+
+
+def check_dormitory_services(question, chunks):
+    if not is_dormitory_query(question):
+        return None
+    query = normalize_short_query(question).casefold().replace("ё", "е")
+    if re.search(DORM_VACANCY_QUESTION, query):
+        return _service_result(
+            "В базе есть общая вместимость общежитий, но нет достоверных данных о свободных местах сейчас. "
+            "Для уточнения обратитесь в студенческий городок."
+        )
+    if re.search(DORM_PRIORITY_QUESTION, query) and re.search(r"\b(?:кому|кого|кто|категори\w*)\b", query):
+        introduction = None
+        categories = []
+        for chunk in chunks:
+            heading, _, body = chunk["text"].partition("\n")
+            if not chunk.get("source") or "Порядок предоставления общежитий студентам" not in heading:
+                continue
+            if "Первоочередное заселение без платы" in heading:
+                categories.extend(line.strip().rstrip(";.,") for line in body.splitlines() if line.strip())
+            elif "в первоочередном порядке без взимания платы" in body:
+                introduction = chunk
+        categories = list(dict.fromkeys(categories))
+        if introduction and len(categories) >= 7:
+            return _service_result(
+                "Гражданам РФ из этих категорий предоставляют места в первую очередь, "
+                "без платы за наём и коммунальные услуги на период обучения. Льгота действует для тех, кто является:\n"
+                + "\n".join("• " + item for item in categories),
+                introduction,
+            )
+    if fact := dormitory_directory_fact(question, chunks):
+        return _service_result(*fact)
+    return check_dormitory_price(question, chunks)
+
+
+def check_scholarship_amount(question, chunks):
+    if fact := scholarship_base_fact(question, chunks):
+        return _service_result(*fact)
+    query = scholarship_amount_query(question)
+    level = re.search(r"\b(во|спо)\b", query)
+    if not level or not re.search(r"\b(?:гас|академическ\w*\s+стипенди\w*)\b", query):
+        return None
+    if not re.search(r"\b(?:сесси\w*[^.!?]{0,25}на отлично|(?:все|одни)\s+(?:оценки\s+)?(?:отличн\w*|пятерк\w*|5))\b", query):
+        return None
+    if re.search(r"\b(?:не\s+на отлично|заочн\w*|платно|платн\w*\s+основ\w*)\b", query):
+        return None
+    level = level[1].upper()
+    for rules in chunks:
+        if not rules.get("source") or not rules["text"].startswith("Условия после первой сессии:"):
+            continue
+        percent = re.search(r"(\d+)% за все оценки «отлично»", rules["text"])
+        if not percent:
+            continue
+        for amounts in chunks:
+            if not amounts.get("source") or not amounts["text"].startswith(f"Размер ГАС без уральского коэффициента.\nУровень: {level}\n"):
+                continue
+            amount = re.search(rf"(?m)^С надбавкой {percent[1]}%: (\d[\d ]*) ₽", amounts["text"])
+            if amount:
+                result = _service_result(
+                    f"Для студентов {level} на очном бюджете без академических долгов "
+                    f"при всех оценках «отлично» ГАС с надбавкой {percent[1]}% составляет "
+                    f"{amount[1]} ₽ без уральского коэффициента. ПГАС назначается отдельно по конкурсу.",
+                    amounts,
+                )
+                result["sources"].extend(_service_result("", rules)["sources"])
+                return result
+    return None
 
 
 def check_question_before_generation(question, chunks):
@@ -433,42 +516,8 @@ def check_question_before_generation(question, chunks):
         )
 
 
-    # 0.2. Текущее количество свободных мест в общежитии
-    asks_free_dorm_places = (
-        "свободных мест" in question_lower
-        or "свободные места" in question_lower
-        or "сколько мест осталось" in question_lower
-        or "сколько свободно мест" in question_lower
-        or "есть ли свободные места" in question_lower
-    )
-
-    asks_current_availability = (
-        "прямо сейчас" in question_lower
-        or "сейчас" in question_lower
-        or "на данный момент" in question_lower
-        or "в данный момент" in question_lower
-        or "сегодня" in question_lower
-    )
-
-    if asks_free_dorm_places and asks_current_availability:
-        return {
-            "answer": (
-                "В базе знаний указано общее количество мест "
-                "в общежитии, но нет достоверных данных "
-                "о количестве свободных мест на текущий момент. "
-                "Для уточнения обратитесь в студенческий городок."
-            ),
-            "status": "insufficient_context",
-            "sources": [
-                chunk for chunk in chunks
-                if "общежитии № 10" in str(chunk.get("text", "")).lower()
-            ][:1]
-        }
-
-
-    dormitory_price = check_dormitory_price(question, chunks)
-    if dormitory_price is not None:
-        return dormitory_price
+    if dormitory_reply := check_dormitory_services(question, chunks):
+        return dormitory_reply
 
     # 0.3.1. Материальная помощь на лечение
     asks_treatment_aid = (
@@ -1135,9 +1184,10 @@ def generate_answer(question, retrieved_chunks):
 
 
     if precheck_answer is None:
+        precheck_answer = check_scholarship_amount(question, chunks)
+    if precheck_answer is None:
         fact = (
             dean_address_fact(question, chunks)
-            or scholarship_base_fact(question, chunks)
             or find_direct_answer(question, chunks)
         )
         if fact is not None:

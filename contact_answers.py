@@ -1,5 +1,6 @@
 """Conservative rules for published university contacts."""
 import re
+from query_processing import dormitory_card_number, normalize_short_query, requested_dorm_number
 
 _PRIVATE = r"(?:личн|домашн|частн|персональн|мобильн|сотов)\w*"
 _CONTACT = r"(?:телефон\w*|номер\w*|контакт\w*|почт\w*|e-mail|email|мобил\w*)"
@@ -7,15 +8,11 @@ _PRIVATE_CONTACT = re.compile(
     rf"\b(?:{_PRIVATE}(?:\s+(?:электронн|мобильн|сотов)\w*)?\s+{_CONTACT}|"
     rf"{_CONTACT}\s+{_PRIVATE})\b"
 )
-_DORM = re.compile(r"\b(?:общежити\w*|общаг\w*)\s*(?:№\s*|номер\s+)?([0-9]{1,3})\b")
-_DORM_HEADING = re.compile(r"^(?:студенческий городок и общежития\s*[—–-]\s*)?"
-                           r"общежитие\s*(?:№\s*)?([0-9]{1,3})(?:\s+«[^»]+»)?\s*$")
 _PHONE_QUESTION = re.compile(r"\b(?:телефон\w*|позвон\w*|дозвон\w*|тел\.)")
 _OTHER_REQUEST = re.compile(
     r"\b(?:паспорт\w*|комендант\w*|вахт\w*|директор\w*|адрес\w*|почт\w*|"
     r"график\w*|режим\w*|сколько\s+мест)\b"
 )
-_MULTIPLE = re.compile(r"(?:,|/|\bи\b|\bили\b|[-–—])\s*(?:№\s*)?[0-9]")
 _PHONE_LINE = re.compile(
     r"^\s*(?:телефон\s*[:—-]\s*)?((?:\+7|8)[ \t]*"
     r"(?:\([0-9]{4}\)|[0-9]{4})[ \t]*[0-9]{2}[- \t]?"
@@ -72,7 +69,7 @@ def _bik_director_phone(chunks):
 
 def check_contact_question(question, chunks):
     """Return a grounded answer for a narrow contact intent, or None."""
-    q = " ".join(question.casefold().replace("ё", "е").split())
+    q = " ".join(normalize_short_query(question).casefold().replace("ё", "е").split())
     # If the user explicitly rejects looking up a personal number, don't
     # treat the rejected phrase on its own as the actual request.
     q_without_negation = re.sub(
@@ -92,22 +89,17 @@ def check_contact_question(question, chunks):
     if _BIK_DIRECTOR_PHONE.fullmatch(q):
         return _bik_director_phone(chunks)
 
-    dorms = list(_DORM.finditer(q))
-    if (len(dorms) != 1 or not _PHONE_QUESTION.search(q)
+    dorm = requested_dorm_number(q)
+    if (dorm is None or not _PHONE_QUESTION.search(q)
             or _OTHER_REQUEST.search(q)):
         return None
-    match = dorms[0]
-    if _MULTIPLE.match(q[match.end():].lstrip()):
-        return None
-    dorm = int(match.group(1))
 
     candidates = {}
     for chunk in chunks:
         lines = str(chunk.get("text") or "").strip().splitlines()
         if not lines:
             continue
-        heading = _DORM_HEADING.fullmatch(lines[0].strip().casefold())
-        if not heading or int(heading.group(1)) != dorm:
+        if dormitory_card_number(lines[0]) != dorm:
             continue
         # The published KB puts the dorm's main phone on its own line.
         # Do not extract numbers from prose about staff or passport offices.
