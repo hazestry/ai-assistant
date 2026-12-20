@@ -17,6 +17,7 @@ from fact_answers import certificate_overview, department_address_result, numeri
 from query_processing import is_dormitory_query, normalize_short_query
 from staff_answers import answer_staff_identity, build_staff_directory
 
+from vk_feedback import VkFeedback
 from vk_formatting import (
     VkSourceReply, clean_vk_text, format_generation_result, format_source_reply, split_vk_message,
 )
@@ -218,7 +219,7 @@ def configure_logging(log_path=None):
     root.addHandler(file_handler)
 
 
-def process_vk_message(message, answerer, send, delivered, *, dialogue=None):
+def process_vk_message(message, answerer, send, delivered, *, dialogue=None, feedback=None):
     """Обработать событие один раз. send возвращает ID отправленного ответа."""
     if message.get("out"):
         return False
@@ -237,12 +238,18 @@ def process_vk_message(message, answerer, send, delivered, *, dialogue=None):
         dialogue_key = (message["peer_id"], message.get("from_id") or message["peer_id"])
         clarification = None
         pending = None
-        social_reply = thanks_reply(question)
+        feedback_reply = feedback.receive(dialogue_key, question, message.get("payload")) if feedback else None
+        social_reply = feedback_reply or thanks_reply(question)
         if dialogue is not None and social_reply is None:
             question, clarification, pending = dialogue.resolve(dialogue_key, question)
         reply = social_reply or clarification or handle_message(question, answerer, include_buttons=True)
         keyboard = reply.keyboard if isinstance(reply, VkSourceReply) else None
         answer = reply.text if isinstance(reply, VkSourceReply) else reply
+        ticket = None
+        if feedback and not (social_reply or clarification or pending) and answer not in {WELCOME, UNAVAILABLE}:
+            ticket, keyboard = feedback.prepare(keyboard)
+            if ticket:
+                answer += "\n\nПомогло?"
         parts = split_vk_message(answer)
 
         def send_part(part, **kwargs):
@@ -260,12 +267,18 @@ def process_vk_message(message, answerer, send, delivered, *, dialogue=None):
                 continue
             try:
                 send_part(part, keyboard=keyboard)
+                if ticket:
+                    feedback.sent(dialogue_key, ticket)
             except Exception as error:
                 if not vk_rejected_keyboard(error):
                     raise
                 logger.warning("VK отклонил кнопки, отправляем ссылки текстом",
                                extra={"stage": "keyboard_fallback", "incoming_id": incoming_id})
-                for fallback in split_vk_message(part + reply.source_footer):
+                fallback_part = part.removesuffix("\n\nПомогло?") if ticket else part
+                if ticket and fallback_part == "Помогло?":
+                    fallback_part = ""
+                footer = reply.source_footer if isinstance(reply, VkSourceReply) else ""
+                for fallback in split_vk_message(fallback_part + footer):
                     send_part(fallback)
         if dialogue is not None and social_reply is None:
             dialogue.remember(dialogue_key, pending)
@@ -309,6 +322,7 @@ def run_bot(config, answerer):
     vk = session.get_api()
     delivered = OrderedDict()
     dialogue = Dialogue()
+    feedback = VkFeedback()
 
     def send(peer_id, text, *, keyboard=None):
         # Один random_id на все попытки отправки одной части.
@@ -330,7 +344,7 @@ def run_bot(config, answerer):
             for event in longpoll.listen():
                 if event.type != VkBotEventType.MESSAGE_NEW:
                     continue
-                process_vk_message(event.object.message, answerer, send, delivered, dialogue=dialogue)
+                process_vk_message(event.object.message, answerer, send, delivered, dialogue=dialogue, feedback=feedback)
         except Exception:
             logger.exception("Ошибка VK API; повтор через 5 секунд")
             time.sleep(5)
