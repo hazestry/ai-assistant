@@ -51,6 +51,7 @@ ollama list
 
 ## Документация
 
+- [База знаний: состав, источники и порядок обновления](docs/knowledge_base.md)
 - [Тестирование в Codespaces и инструкция для команды](docs/codespaces.md)
 - [Подтверждённые результаты и оставшиеся задачи участницы №1](docs/participant1_status.md)
 - [Образ ассистента](docs/assistant_persona.md)
