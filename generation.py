@@ -1118,6 +1118,11 @@ MODEL_EVIDENCE_HEADER = re.compile(
     r"(?im)^[ \t]*(?:\*\*)?(?:фрагменты,\s*подтверждающие[^\r\n:]*|"
     r"подтверждение из фрагментов)[ \t]*:?(?:\*\*)?[ \t]*\r?$"
 )
+MODEL_BRACKET_EVIDENCE = re.compile(
+    r"(?im)^[ \t]*(?:\*\*)?подтверждение(?: из фрагментов)?[ \t]*:"
+    r"(?:\*\*)?[ \t]*(\[\d{1,2}\](?:[ \t]*,[ \t]*\[\d{1,2}\])*)"
+    r"[ \t]*[.]?(?:\*\*)?[ \t]*\r?$"
+)
 MODEL_EVIDENCE_TAG = re.compile(r"(?is)<evidence\s*>.*?</evidence\s*>|\[evidence\].*?\[/evidence\]")
 MODEL_EVIDENCE_NUMBERS = re.compile(r"[\[(]?\d{1,2}[\])]?(?:[,\s]+[\[(]?\d{1,2}[\])]?)*")
 ABILITY_INSTRUCTION = (
@@ -1134,8 +1139,14 @@ ABILITY_INSTRUCTION = (
 def model_reply_parts(answer, sources, chunks):
     status_line = STATUS_LINE.match(answer)
     evidence_lines = EVIDENCE_LINE.findall(answer)
+    bracket_evidence = MODEL_BRACKET_EVIDENCE.findall(answer)
+    model_status = status_line[1].lower() if status_line else None
+    if not evidence_lines and model_status in (None, "answered"):
+        evidence_lines = bracket_evidence
+    elif model_status != "answered":
+        evidence_lines = []
     selected = []
-    if status_line and status_line[1].lower() == "answered" and len(evidence_lines) == 1:
+    if len(evidence_lines) == 1:
         by_number = {str(item["context_number"]): item for item in sources}
         seen_links = set()
         for number in re.findall(r"\d+", evidence_lines[0]):
@@ -1145,7 +1156,10 @@ def model_reply_parts(answer, sources, chunks):
                 seen_links.add(item["source"])
             if len(selected) == 2:
                 break
-    body = MODEL_SOURCE_FOOTER.split(EVIDENCE_LINE.sub("", STATUS_LINE.sub("", answer)), maxsplit=1)[0].strip()
+    body = MODEL_SOURCE_FOOTER.split(
+        MODEL_BRACKET_EVIDENCE.sub("", EVIDENCE_LINE.sub("", STATUS_LINE.sub("", answer))),
+        maxsplit=1,
+    )[0].strip()
     body = re.sub(r"(?i)^ответ[ \t]*:[ \t]*", "", body).strip()
     body = MODEL_EVIDENCE_TAG.sub("", body)
     lines = []
@@ -1178,7 +1192,7 @@ def model_reply_parts(answer, sources, chunks):
         return value if link in allowed_links else value[len(link):]
 
     body = re.sub(url_token, grounded_link, body).strip()
-    return body, status_line[1].lower() if status_line else None, selected
+    return body, model_status, selected
 
 
 def generate_answer(question, retrieved_chunks):

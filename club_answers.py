@@ -13,7 +13,7 @@ CLUBS = {
         "https://www.cdo.magtu.ru/vneuchebnaya-deyatelnost/studencheskie-organizatsii/institut-kultorgov.html",
     ),
     "Студенческий КВН 1934": (
-        r"(?:(?:студенческий|студенческого) )?квн(?: 1934)?",
+        r"(?:(?:студенческий|студенческого|студенческому) )?квн(?: 1934)?",
         "https://www.cdo.magtu.ru/vneuchebnaya-deyatelnost/studencheskie-organizatsii/studencheskij-kvn-1934.html",
     ),
 }
@@ -72,7 +72,20 @@ def answer_club_question(question, directory):
         r"как зовут руководителя|руководитель) (.+)", q,
     )
     overview = re.fullmatch(r"(?:что (?:это такое|такое)|кто такие|чем занимается) (.+)", q)
-    name = leadership[1] if leadership else overview[1] if overview else q
+    joining = re.fullmatch(
+        r"(?:(?:как(?: можно)?|хочу) (?:вступить|попасть|записаться)(?: (?:в|на))?|"
+        r"(?:как(?: можно)?|хочу) присоединиться(?: к)?) (.+)", q,
+    )
+    name = leadership[1] if leadership else overview[1] if overview else joining[1] if joining else q
+    if joining and name in {
+        "студенческое объединение", "студенческому объединению",
+        "студенческие объединения", "студенческим объединениям",
+        "студенческое сообщество", "студенческому сообществу",
+    }:
+        return _result(
+            "Какое объединение вас интересует: СНО, Институт культоргов или КВН 1934?",
+            "clarification",
+        )
     if (leadership and name in {"студенческих объединений", "студенческого объединения"}) or (
         q == "кто руководители студенческих объединений"
     ):
@@ -90,6 +103,18 @@ def answer_club_question(question, directory):
     if not club:
         return None
     records = directory.get(club, ())
+    if joining:
+        leader = _leader(records, club)
+        if not leader:
+            return _result(
+                f"В базе нет подтверждённого контакта для вступления в «{club}».",
+                "insufficient_context",
+            )
+        return _result(
+            f"Чтобы узнать, как присоединиться к объединению «{club}», напишите его руководителю. "
+            f"Руководитель: {leader[0]}. Официальная страница объединения доступна по ссылке ниже.",
+            sources=[_source(club, leader[1])],
+        )
     if leadership:
         leader = _leader(records, club)
         if not leader:

@@ -78,6 +78,16 @@ class RefusalSourcesTests(unittest.TestCase):
                 self.assertNotIn("example.org", format_generation_result(result))
                 self.assertNotIn("<evidence>", format_generation_result(result))
 
+    def test_bare_numbered_evidence_is_hidden_and_maps_to_confirmed_links(self):
+        other = dict(CHUNK, chunk_id="1_3_001", source="https://magtu.ru/rooms")
+        for status, expected in (("", [CHUNK["source"], other["source"]]), ("clarification", [])):
+            prefix = f"<status>{status}</status>\n" if status else ""
+            raw = prefix + "Подтверждение: [1], [2], [99]\n\nАдрес опубликован."
+            with patch("generation.generate_text", return_value=raw):
+                result = generate_answer("пример запроса", [CHUNK, other])
+            self.assertEqual([x["source"] for x in result["sources"]], expected)
+            self.assertNotIn("Подтверждение", format_generation_result(result))
+
     def test_legacy_rejection_never_shows_a_source_in_either_vk_format(self):
         for status in ("insufficient_context", "out_of_scope", "clarification", "error"):
             for header in ("Источники", "Источники:", "**Источники:**"):

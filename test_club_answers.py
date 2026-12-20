@@ -56,7 +56,25 @@ class ClubAnswersTests(TestCase):
         self.assertEqual(broad["status"], "clarification")
         self.assertEqual(broad["sources"], [])
         for q in (
-            "Как вступить в СНО?", "Кто руководитель отдела по работе с активом СНО?",
+            "Кто руководитель отдела по работе с активом СНО?",
             "Кто руководитель студгородка?", "Чем отличается СНО от КВН?",
         ):
             self.assertIsNone(answer_club_question(q, directory), q)
+
+
+    def test_joining_routes_to_confirmed_organization_leader(self):
+        directory = build_club_directory(CHUNKS)
+        cases = [
+            ("Как вступить в СНО?", "Вшивкова Мария Сергеевна", "Студенческое научное общество"),
+            ("Как попасть в Культорги?", "Якушева Алиса Алексеевна", "Институт культоргов"),
+            ("Хочу присоединиться к КВН 1934", "Бурьянова Лада Дмитриевна", KVN),
+        ]
+        for q, leader, club in cases:
+            result = answer_club_question(q, directory)
+            self.assertEqual(result["status"], "answered")
+            self.assertIn(leader, result["answer"])
+            self.assertIn("напишите", result["answer"])
+            self.assertEqual([x["source"] for x in result["sources"]], [CLUBS[club][1]])
+        broad = answer_club_question("Как вступить в студенческое объединение?", directory)
+        self.assertEqual(broad["status"], "clarification")
+        self.assertFalse(broad["sources"])
