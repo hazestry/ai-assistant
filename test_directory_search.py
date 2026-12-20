@@ -65,6 +65,9 @@ class DirectorySearchTests(unittest.TestCase):
     def test_short_dormitory_references_do_not_change_other_topics_or_guess_between_numbers(self):
         self.assertEqual(requested_dorm_number("комендант общежития номер девять"), 9)
         self.assertEqual(requested_dorm_number("телефон 10 обж"), 10)
+        self.assertEqual(requested_dorm_number("вместимость в обж № 3"), 3)
+        self.assertEqual(requested_dorm_number("скок мест в общ №3"), 3)
+        self.assertEqual(requested_dorm_number("тел общага№10"), 10)
         self.assertIsNone(requested_dorm_number("телефон общежитий 10–11"))
         self.assertEqual(normalize_short_query("расписание ОБЖ 3 группа"), "расписание ОБЖ 3 группа")
 

@@ -49,6 +49,9 @@ class StipendCalculatorTests(unittest.TestCase):
                 "Где найти калькулятор стипендии МГТУ?",
                 "Пришли ссылку на калькулятор стипендии профкома МГТУ",
                 "Как рассчитать стипендию в МГТУ?",
+                "кинь кальк стипухи",
+                "где клькулятор стипендии мгту",
+                "как посчитать стипу",
             ):
                 with self.subTest(question=question):
                     reply = answerer(question)

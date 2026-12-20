@@ -19,13 +19,37 @@ PRACTICE_ADDRESS_QUESTION = (
     r"отдел практики?(?: мгту| для студентов вуза)?"
 )
 SCHEDULE_QUESTION = (
-    r"(?:где|как) (?:мне )?посмотреть расписание (?:пар|занятий)"
+    r"(?:(?:где|как) (?:мне )?(?:посмотреть |найти )?расписание (?:пар|занятий)"
+    r"|расписание (?:пар|занятий) где(?: посмотреть)?)"
     r"(?: своей группы)?(?: без входа на портал)?"
 )
+EXAM_SCHEDULE_QUESTION = r"(?:(?:где|как) (?:посмотреть |найти )?)?расписание экзаменов(?: мгту)?"
 
 
 def _question_text(question):
     return " ".join(question.casefold().replace("ё", "е").strip(" ?.!").split())
+
+
+def schedule_fact(question, chunks):
+    query = _question_text(normalize_short_query(question))
+    exams = re.fullmatch(EXAM_SCHEDULE_QUESTION, query)
+    if not exams and not re.fullmatch(SCHEDULE_QUESTION, query):
+        return None
+    for chunk in chunks:
+        link = chunk.get("source", "")
+        text = chunk.get("text", "")
+        if exams:
+            if (link == "https://newlms.magtu.ru/report/magtu_timetable_exams/"
+                    and "Расписание экзаменов" in text and "Войдите на Образовательный портал" in text):
+                return "Войдите на Образовательный портал и откройте отчёт «Расписание экзаменов». Проверьте свою группу.", chunk
+        elif (link.rstrip("/") == "https://timetable.magtu.ru"
+              and "Группа или имя преподавателя" in text and "без авторизации" in text):
+            return (
+                f"Откройте {link} и введите шифр группы в поле "
+                "«Группа или имя преподавателя». Вход на портал не нужен.",
+                chunk,
+            )
+    return None
 
 
 
@@ -255,19 +279,8 @@ def find_direct_answer(question, chunks):
         result = resolver(query, chunks)
         if result is not None:
             return result
-    if re.fullmatch(SCHEDULE_QUESTION, query):
-        for chunk in chunks:
-            link = chunk.get("source", "")
-            text = chunk["text"]
-            if (link.rstrip("/") == "https://timetable.magtu.ru"
-                    and "Группа или имя преподавателя" in text
-                    and "без авторизации" in text):
-                return (
-                    f"Откройте {link} и введите шифр группы в поле "
-                    "«Группа или имя преподавателя». Вход на портал не нужен.",
-                    chunk,
-                )
-        return None
+    if schedule := schedule_fact(query, chunks):
+        return schedule
 
     for entity, pattern in DIRECTORY_ENTITIES.items():
         entity_query = pattern.removeprefix(r"\b").removesuffix(r"\b")

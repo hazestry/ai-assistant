@@ -75,11 +75,19 @@ SLANG = {
     "студак": "студенческий билет"
 }
 
-_SHORT_FORMS = re.compile(r"\b(" + "|".join(SLANG) + r"|тел)\b\.?", re.IGNORECASE)
-_DORM_SPELLINGS = (
+_ABBREVIATED_WORDS = {
+    "тел": "телефон", "отд": "отдел", "практ": "практики",
+    "распис": "расписание", "посм": "посмотреть", "глянуть": "посмотреть",
+    "рук": "руководитель", "знач": "значит", "ауд": "аудитории", "каб": "кабинета",
+    "кальк": "калькулятор", "кинь": "пришли", "восст": "восстановить",
+    "препод": "преподаватель",
+}
+_SHORT_FORMS = re.compile(r"\b(" + "|".join(SLANG | _ABBREVIATED_WORDS) + r")\b\.?", re.IGNORECASE)
+_SHORT_QUERY_SPELLINGS = (
     "общежитие", "общежития", "общежитии", "общежитий",
     "комендант", "коменданта", "коменданту", "стоимость", "вместимость", "телефон",
     "стипендия", "стипендии", "заочно", "очная", "заочная",
+    "калькулятор", "расписание", "восстановить", "пароль",
 )
 _OFFICE_TERM = r"общежити\w*"
 _DORM_ORDINALS = (
@@ -100,7 +108,11 @@ _DORM_NAMED_NUMBER = re.compile(
     rf"\b{_OFFICE_TERM}\s+(?:номер|№)\s*[-–—:]?\s*({'|'.join(_DORM_NUMBER_WORDS)})\b"
 )
 _DORM_REVERSED_NUMBER = re.compile(rf"\b(\d{{1,3}})(?:-[еяй])?\s+{_OFFICE_TERM}\b")
-_DORM_SHORTHAND = re.compile(rf"\b(?:общ|обж)\.?(?=\s+\d)|\b(\d{{1,3}})\s+(?:общ|обж)\.?\b")
+_DORM_SHORTHAND = re.compile(
+    r"\b(?:общ|обж)\.?(?=\s*(?:№\s*|[нn]\.?\s+)?\d)"
+    r"|\b(\d{1,3})\s+(?:общ|обж)\b\.?",
+    re.I,
+)
 DORM_CARD_PATTERN = re.compile(
     r"^(?:студенческий городок и общежития\s*[—–-]\s*)?"
     r"общежитие\s*№\s*(\d{1,3})(?:\s+«[^»]+»)?\s*$"
@@ -140,28 +152,32 @@ def _one_edit_away(word, candidate):
 
 @lru_cache(maxsize=4096)
 def _correct_short_word(word):
-    if word in _DORM_SPELLINGS or len(word) < 6:
+    if word in _SHORT_QUERY_SPELLINGS or len(word) < 5:
         return word
-    choices = {option for option in _DORM_SPELLINGS if _one_edit_away(word, option)}
+    choices = {option for option in _SHORT_QUERY_SPELLINGS if _one_edit_away(word, option)}
     return next(iter(choices)) if len(choices) == 1 else word
 
 
 def normalize_short_query(query):
     """Normalize colloquial forms and unambiguous typos in a small vocabulary."""
     query = _SHORT_FORMS.sub(
-        lambda m: "телефон" if m[1].casefold() == "тел" else (
-            SLANG[m[1].casefold()] + ("." if m[0].endswith(".") else "")
-        ),
+        lambda m: _ABBREVIATED_WORDS[m[1].casefold()] if m[1].casefold() in _ABBREVIATED_WORDS
+        else SLANG[m[1].casefold()] + ("." if m[0].endswith(".") else ""),
         query,
     )
-    query = re.sub(r"[а-яё]{6,}", lambda m: (
+    query = re.sub(r"[а-яё]{5,}", lambda m: (
         corrected if (corrected := _correct_short_word(m[0].casefold())) != m[0].casefold() else m[0]
     ), query, flags=re.IGNORECASE)
     query = re.sub(r"\bна очке\b", "очно", query, flags=re.I)
     query = re.sub(r"\bсоц\.?\s+стип\w*\b", "социальной стипендии", query, flags=re.I)
+    query = re.sub(r"\b(?:обр|образ)\.?\s+(портал\w*)\b", r"образовательного \1", query, flags=re.I)
+    query = re.sub(r"\bместa\b", "места", query, flags=re.I)
+    for acronym in ("сно", "квн", "бик"):
+        dotted = r"\.\s*".join(acronym)
+        query = re.sub(rf"\b{dotted}\b\.?", acronym, query, flags=re.I)
     if re.search(r"\b(?:комендант\w*|телефон\w*|вместимост\w*|мест\w*)\b", query, re.I):
         query = _DORM_SHORTHAND.sub(
-            lambda m: f"{m[1]} общежитие" if m[1] else "общежитие", query,
+            lambda m: f"{m[1]} общежитие" if m[1] else "общежитие ", query,
         )
     return query
 

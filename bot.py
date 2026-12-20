@@ -12,7 +12,7 @@ from club_answers import answer_club_question, build_club_directory
 from contact_answers import check_contact_question
 from dialogue import Dialogue
 from fact_answers import department_address_result, numeric_request_clarification
-from query_processing import is_dormitory_query
+from query_processing import is_dormitory_query, normalize_short_query
 from staff_answers import answer_staff_identity, build_staff_directory
 
 from vk_formatting import (
@@ -29,12 +29,13 @@ STIPEND_CALCULATOR = ("Рассчитать стипендию", "http://profcom
 STIPEND_TOPIC = re.compile(r"\b(?:стипенди[а-яё]*|стип(?:а|у|е|ы|ой|ух[а-яё]*)|гас|гсс|пгас|пгсс)\b", re.I)
 CALCULATOR_REQUEST = re.compile(
     r"(?:"
-    r"(?:(?:где|как) (?:найти|открыть) |(?:дай|пришли) ссылку на )?"
+    r"(?:(?:где(?: (?:найти|открыть))?|как (?:найти|открыть)) |(?:дай|пришли) (?:ссылку на )?)?"
     r"калькулятор (?:стипендии|расчет[а-яё]* стипендии)|"
     r"(?:как|где) (?:рассчитать|посчитать|прикинуть) (?:свою )?стипендию"
     r")(?: профкома)?(?: (?:в )?мгту(?: им\.? г\.?\s*и\.? носова)?)?",
     re.I,
 )
+NAVIGATION_TOPIC = re.compile(r"\b(?:практик\w*|практической|портал\w*|расписани\w*|аудитори\w*|кабинет\w*)\b", re.I)
 
 
 def render_reply(question, result, source_buttons):
@@ -56,6 +57,7 @@ def make_answerer(top_k=5, cache_ttl=0, *, source_buttons=False):
     clubs = build_club_directory(chunks)
 
     def answer(question):
+        question = normalize_short_query(question)
         if clarification := numeric_request_clarification(question):
             return clarification
         if CALCULATOR_REQUEST.fullmatch(" ".join(question.split()).strip(" ?!.,")):
@@ -88,6 +90,10 @@ def make_answerer(top_k=5, cache_ttl=0, *, source_buttons=False):
             from generation import check_scholarship_amount
 
             result = check_scholarship_amount(question, chunks)
+        elif NAVIGATION_TOPIC.search(question):
+            from generation import check_student_navigation
+
+            result = check_student_navigation(question, chunks)
         else:
             result = None
         if result is not None:

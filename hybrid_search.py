@@ -622,6 +622,7 @@ def hybrid_search(
         )
     if not query.strip():
         raise ValueError("Введите поисковый запрос")
+    query = normalize_short_query(query)
 
     # Расширяем выдачу только для административных запросов
     # и отдельных справочных намерений.

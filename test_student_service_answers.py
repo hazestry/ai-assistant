@@ -4,7 +4,7 @@ from pathlib import Path
 import unittest
 from unittest.mock import patch
 
-from generation import check_student_service_question, generate_answer
+from generation import check_student_navigation, check_student_service_question, generate_answer
 
 HERE = Path(__file__).resolve().parent
 with (HERE / "data/knowledge_base/chunks.jsonl").open(encoding="utf-8") as file:
@@ -47,6 +47,15 @@ class StudentServiceRegressions(unittest.TestCase):
         self.assertEqual(result["status"], "insufficient_context")
         self.assertEqual(result["sources"], [])
         self.assertNotIn("Профком", result["answer"])
+
+    def test_short_portal_queries_keep_student_and_staff_contacts_separate(self):
+        chunks = [CHUNKS["2_1_007"], CHUNKS["4_1_029"]]
+        student = check_student_navigation("восст пароль обр портала", chunks)
+        staff = check_student_navigation("я препод как востановить пароль обр портала", chunks)
+        self.assertIn("деканат", student["answer"])
+        self.assertEqual([source["chunk_id"] for source in student["sources"]], ["2_1_007"])
+        self.assertIn("Отдел сетей и телекоммуникаций", staff["answer"])
+        self.assertEqual([source["chunk_id"] for source in staff["sources"]], ["4_1_029"])
 
     def test_no_monthly_calendar_is_not_inferred_from_ordinary_day(self):
         result = self.direct("В какие числа выплачивают государственную стипендию?", ["3_1_1_007"])

@@ -13,7 +13,7 @@ from dialogue import (
 )
 from fact_answers import (
     compact_fact_context, department_address_result, dormitory_directory_fact,
-    find_direct_answer, numeric_request_clarification,
+    find_direct_answer, numeric_request_clarification, schedule_fact,
 )
 from query_processing import (
     DORM_PRIORITY_QUESTION, DORM_VACANCY_QUESTION, PAYMENT_DELAY_PATTERN,
@@ -74,9 +74,9 @@ def _service_result(answer, chunk=None):
     }
 
 
-def check_student_service_question(question, chunks):
+def check_student_service_question(question, chunks, *, include_staff=False):
     """Ответы по подтверждённым сведениям о студенческих сервисах."""
-    q = " ".join(question.casefold().replace("ё", "е").split())
+    q = " ".join(normalize_short_query(question).casefold().replace("ё", "е").split())
 
     stipend_query = normalize_query(q)
     asks_delay_contact = (
@@ -109,9 +109,23 @@ def check_student_service_question(question, chunks):
         re.search(r"\bобразовательн\w*\s+портал\w*|\bnewlms\.magtu\.ru\b", q)
         and re.search(r"\b(?:забыл\w*|восстанов\w*|сброс\w*|потерял\w*)\b", q)
         and re.search(r"\b(?:логин\w*|парол\w*|доступ\w*)\b", q)
-        and not re.search(r"\b(?:взлом\w*|чуж\w*|сотрудник\w*|преподавател\w*)\b", q)
+        and not re.search(r"\b(?:взлом\w*|чуж\w*)\b", q)
     )
     if asks_portal_recovery:
+        staff = re.search(r"\b(?:сотрудник\w*|преподавател\w*)\b", q)
+        if staff:
+            if not include_staff or re.search(r"\b(?:студент\w*|обучающ\w*)\b", q):
+                return None
+            for chunk in chunks:
+                if not chunk.get("source") or not chunk["text"].startswith("Доступ к образовательному порталу"):
+                    continue
+                match = re.search(
+                    r"(?mi)^преподавателям и сотрудникам университета необходимо обратиться в ([^\n]+)",
+                    chunk["text"],
+                )
+                if match:
+                    return _service_result(f"Обратитесь в {match[1].rstrip('.')}.", chunk)
+            return None
         for chunk in chunks:
             text = str(chunk.get("text") or "").casefold()
             if "портал" not in text:
@@ -926,7 +940,7 @@ PRACTICE_OFFICE_RECORDS = {
 
 def practice_office_intent(question):
     """Recognize only office-contact questions, not practice rules or comparisons."""
-    q = " ".join(question.casefold().replace("ё", "е").split())
+    q = " ".join(normalize_short_query(question).casefold().replace("ё", "е").split())
     if not re.search(r"\bпрактик\w*\b|\bпрактической\s+подготовки\b", q):
         return None
     if re.search(r"\b(?:договор\w*|отчет\w*|дневник\w*|срок\w*|сравн\w*|разниц\w*)\b", q):
@@ -988,6 +1002,39 @@ def grounded_practice_address(question, chunks, office):
         return None
     title = chunk["text"].splitlines()[0]
     return _service_result(f"{title}: {address[1].strip().rstrip('.')}.", chunk)
+
+
+def grounded_practice_contact(question, chunks, office):
+    q = normalize_short_query(question).casefold()
+    asks_phone = re.search(r"\b(?:телефон\w*|позвон\w*)\b", q)
+    other_detail = re.search(r"\b(?:адрес\w*|как добраться|график\w*|почт\w*|сайт\w*)\b", q)
+    if not asks_phone:
+        return grounded_practice_address(question, chunks, office)
+    if other_detail:
+        return None
+    phones = {}
+    for chunk in chunks:
+        match = re.search(
+            r"(?mi)^Телефон(?: и почта Отдела практик| отдела колледжа):[ \t]*(\+7[ \t]*\(\d{4}\)[ \t]*\d{2}-\d{2}-\d{2})",
+            chunk["text"],
+        )
+        if match:
+            phones.setdefault(match[1], chunk)
+    if len(phones) == 1:
+        number, chunk = next(iter(phones.items()))
+        return _service_result(f"{chunk['title']} — {number}.", chunk)
+    return None
+
+
+def check_student_navigation(question, chunks):
+    """Resolve only narrow navigation questions from the complete knowledge base."""
+    if schedule := schedule_fact(question, chunks):
+        return _service_result(*schedule)
+    if office := practice_office_intent(question):
+        if office == "clarify":
+            return _clarification_result("Уточните, пожалуйста: вы учитесь в вузе или в Многопрофильном колледже?")
+        return grounded_practice_contact(question, practice_office_records(chunks, office), office)
+    return check_room_suffix(question, chunks) or check_student_service_question(question, chunks, include_staff=True)
 
 
 def build_context(chunks, *, include_source_urls=False):
@@ -1172,7 +1219,7 @@ def generate_answer(question, retrieved_chunks):
     if precheck_answer is None:
         precheck_answer = department_address_result(question, chunks)
     if precheck_answer is None and office:
-        precheck_answer = grounded_practice_address(question, chunks, office)
+        precheck_answer = grounded_practice_contact(question, chunks, office)
     if precheck_answer is None:
         precheck_answer = check_student_service_question(question, chunks)
     if precheck_answer is None:
