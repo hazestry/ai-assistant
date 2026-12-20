@@ -46,7 +46,15 @@ class StaffAnswersTests(unittest.TestCase):
             self.assertIn(name, result["answer"])
         self.assertEqual(len(result["sources"]), 2)
         group = answer_staff_identity("Кто преподаёт ТИИ у моей группы?", directory)
+        self.assertEqual(group["status"], "insufficient_context")
         self.assertIn("сверить с расписанием", group["answer"])
+        self.assertNotIn("Карманова", group["answer"])
+        self.assertEqual(group["sources"], [])
+        exact = answer_staff_identity("Кто ведёт матмод у АПИб‑24‑1?", directory)
+        self.assertEqual(exact["status"], "insufficient_context")
+        self.assertIn("АПИб‑24‑1", exact["answer"])
+        self.assertIn("нужную неделю", exact["answer"])
+        self.assertEqual(exact["sources"], [])
         self.assertIsNone(answer_staff_identity("Кто преподаёт несуществующую дисциплину?", directory))
 
     def test_does_not_guess_when_surname_ambiguous_or_full_name_conflicts(self):

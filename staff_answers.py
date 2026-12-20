@@ -54,9 +54,24 @@ def answer_staff_identity(question, directory):
     )
     if course_request:
         requested = course_request[1]
-        # A group cannot be inferred from a faculty member’s general course list.
-        split = re.split(r" (?:у|для|в) (?:нашей |моей )?групп[ыае](?: |$)", requested, maxsplit=1)
-        course = re.sub(r" (?:в )?мгту(?: им г и носова)?$", "", split[0])
+        # Staff cards list courses, not teaching assignments for individual groups.
+        explicit_group = re.search(
+            r"(?<![а-яёa-z0-9])[а-яёa-z][а-яёa-z0-9]{1,14}[-‐‑–—]\d{2}[-‐‑–—]\d{1,3}\b",
+            question, re.I,
+        )
+        group_phrase = re.search(
+            r"\b(?:(?:у|для|в) (?:нашей |моей )?групп[ыае]|у нас|в моей подгруппе)\b",
+            requested,
+        )
+        if explicit_group or group_phrase:
+            label = f"у группы {explicit_group[0]}" if explicit_group else "у вашей группы"
+            return _result(
+                f"В базе нет подтверждённого назначения преподавателя {label}. "
+                "Это можно сверить с расписанием: найдите свою группу, "
+                "откройте нужную неделю и посмотрите фамилию преподавателя рядом с предметом.",
+                "insufficient_context",
+            )
+        course = re.sub(r" (?:в )?мгту(?: им г и носова)?$", "", requested)
         if course in {"тии", "технологии искуствееного интеллекта"}:
             course = "технологии искусственного интеллекта"
         lecturers = []
@@ -72,8 +87,6 @@ def answer_staff_identity(question, directory):
                     })
         if lecturers:
             text = "В справочнике эту дисциплину ведут: " + "; ".join(sorted(set(lecturers))) + "."
-            if len(split) > 1:
-                text = "Кто ведёт дисциплину именно у вашей группы, нужно сверить с расписанием. " + text
             return _result(text, "answered", sources.values())
 
     if not re.fullmatch(r"[а-яё .-]+", q, re.IGNORECASE):
