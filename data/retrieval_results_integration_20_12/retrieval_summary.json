@@ -1,0 +1,10 @@
+{
+    "top_k": 5,
+    "total_questions": 100,
+    "evaluated_questions": 91,
+    "questions_without_relevant_chunks": 9,
+    "recall_at_k": 0.9223574045002616,
+    "precision_at_k": 0.23736263736263738,
+    "mrr_at_k": 0.8635531135531136,
+    "hit_rate_at_k": 0.978021978021978
+}
