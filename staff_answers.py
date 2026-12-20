@@ -28,7 +28,60 @@ def _result(answer, status, sources=()):
     return {"answer": answer, "raw_answer": answer, "status": status, "sources": list(sources)}
 
 
+CATALOG_SUFFIX = r"(?: (?:кафедры биит|кафедры бииит|кафедр[ае] бииит|бииит|в мгту|мгту|в базе))?"
+COURSE_LIST = re.compile(
+    r"(?:(?:покажи(?:те)? |дай(?:те)? |перечисли(?:те)? )?(?:список )?(?:предметов|дисциплин|предметы|дисциплины)"
+    r"|какие (?:предметы|дисциплины)(?: (?:есть|ведут|преподают))?)" + CATALOG_SUFFIX
+)
+TEACHER_LIST = re.compile(
+    r"(?:(?:покажи(?:те)? |дай(?:те)? |перечисли(?:те)? )?(?:список )?(?:преподавателей|преподаватели|преподов|преподы)"
+    r"|какие (?:преподаватели|преподы)(?: (?:есть|работают|преподают))?)" + CATALOG_SUFFIX
+)
+
+
+def answer_staff_catalog(question, directory):
+    q = " ".join(words(question))
+    q = re.sub(r"^(?:подскажите|скажите)(?: пожалуйста)? ", "", q)
+    courses = COURSE_LIST.fullmatch(q)
+    if not courses and not TEACHER_LIST.fullmatch(q):
+        return None
+    entries = {}
+    sources = {}
+    for cards in directory.values():
+        for name, body, row in cards.values():
+            if row["section"] != "1.2.5":
+                continue
+            if courses:
+                match = re.search(r"Примеры дисциплин:\s*(.+)", body)
+                if not match:
+                    continue
+                labels = [x.strip().rstrip(".") for x in match[1].split(";")]
+            else:
+                labels = [name]
+            for label in labels:
+                key = " ".join(words(label))
+                if key:
+                    entries.setdefault(key, label)
+            sources.setdefault(row["source"], {
+                "title": "Справочник кафедры БИиИТ",
+                "source": row["source"], "chunk_id": row["chunk_id"],
+            })
+    if not entries:
+        return None
+    if courses:
+        title = f"В карточках кафедры БИиИТ указано дисциплин: {len(entries)}."
+        ending = "Это не учебный план группы. Можете спросить: «Кто ведёт Базы данных?»"
+    else:
+        title = f"В базе есть карточки преподавателей кафедры БИиИТ: {len(entries)}."
+        ending = "Это не полный список преподавателей МГТУ. Для другой кафедры уточните её название."
+    text = title + "\n\n" + "\n".join(f"• {entries[k]}" for k in sorted(entries)) + "\n\n" + ending
+    return _result(text, "answered", sources.values())
+
+
 def answer_staff_identity(question, directory):
+    catalog = answer_staff_catalog(question, directory)
+    if catalog is not None:
+        return catalog
     q = PERSON_PREFIX.sub("", question.strip(), count=1).strip(" .?!")
     tokens = words(q)
     if PERSON_PREFIX.match(question.strip()) and re.fullmatch(

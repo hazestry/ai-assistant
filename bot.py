@@ -8,10 +8,11 @@ from logging.handlers import RotatingFileHandler
 from pathlib import Path
 from uuid import uuid4
 
+from academic_catalog import answer_academic_catalog, answer_dormitory_catalog, build_academic_catalog
 from club_answers import answer_club_question, build_club_directory
 from contact_answers import check_contact_question
 from dialogue import Dialogue
-from fact_answers import department_address_result, numeric_request_clarification
+from fact_answers import certificate_overview, department_address_result, numeric_request_clarification
 from query_processing import is_dormitory_query, normalize_short_query
 from staff_answers import answer_staff_identity, build_staff_directory
 
@@ -40,9 +41,10 @@ NAVIGATION_TOPIC = re.compile(r"\b(?:практик\w*|практической|
 
 def render_reply(question, result, source_buttons):
     action = STIPEND_CALCULATOR if result.get("status") == "answered" and STIPEND_TOPIC.search(question) else None
+    source_limit = result.get("source_limit", 2)
     if not source_buttons and not action:
-        return format_generation_result(result)
-    reply = format_source_reply(result, action=action)
+        return format_generation_result(result, max_sources=source_limit)
+    reply = format_source_reply(result, max_sources=source_limit, action=action)
     return reply.plain_text if isinstance(reply, VkSourceReply) and not source_buttons else reply
 
 
@@ -55,6 +57,7 @@ def make_answerer(top_k=5, cache_ttl=0, *, source_buttons=False):
     cache = AnswerCache(ttl=cache_ttl)
     staff = build_staff_directory(chunks)
     clubs = build_club_directory(chunks)
+    academic = build_academic_catalog(chunks)
 
     def answer(question):
         question = normalize_short_query(question)
@@ -73,15 +76,24 @@ def make_answerer(top_k=5, cache_ttl=0, *, source_buttons=False):
         club = answer_club_question(question, clubs)
         if club is not None:
             return render_reply(question, club, source_buttons)
+        structure = answer_academic_catalog(question, academic)
+        if structure is not None:
+            return render_reply(question, structure, source_buttons)
         identity = answer_staff_identity(question, staff)
         if identity is not None:
             return render_reply(question, identity, source_buttons)
+        certificates = certificate_overview(question, chunks)
+        if certificates is not None:
+            return render_reply(question, certificates, source_buttons)
         directory_reply = department_address_result(question, chunks)
         if directory_reply is not None:
             logger.info("Адрес обработан по карточкам кафедр", extra={
                 "stage": "direct", "answer_status": directory_reply["status"],
             })
             return render_reply(question, directory_reply, source_buttons)
+        dormitories = answer_dormitory_catalog(question, chunks)
+        if dormitories is not None:
+            return render_reply(question, dormitories, source_buttons)
         if is_dormitory_query(question):
             from generation import check_dormitory_services
 

@@ -37,6 +37,20 @@ class StaffAnswersTests(unittest.TestCase):
                     buttons = json.loads(rendered.keyboard)["buttons"]
                     self.assertEqual([button["action"]["link"] for row in buttons for button in row], [CARDS[cid]["source"]])
 
+    def test_catalog_lists_grounded_courses_and_teachers(self):
+        directory = build_staff_directory(CHUNKS)
+        for q in ("Какие предметы есть?", "Покажи список дисциплин кафедры БИиИТ"):
+            result = answer_staff_identity(q, directory)
+            self.assertIn("Базы данных", result["answer"])
+            self.assertIn("Технологии искусственного интеллекта", result["answer"])
+            self.assertIn("не учебный план", result["answer"])
+            self.assertTrue(result["sources"])
+        for q in ("Какие преподы есть?", "Покажи список преподавателей кафедры БИиИТ"):
+            result = answer_staff_identity(q, directory)
+            self.assertIn("Карманова Екатерина Владимировна", result["answer"])
+            self.assertIn("не полный список", result["answer"])
+        self.assertIsNone(answer_staff_identity("Какие предметы у группы АПИб-24-1?", directory))
+
     def test_exact_course_returns_all_matching_cards_without_picking_a_group(self):
         directory = build_staff_directory(CHUNKS)
         query = "Кто из преподавателей МГТУ ведёт дисциплину «Технологии искусственного интеллекта»?"

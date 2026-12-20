@@ -30,6 +30,44 @@ def _question_text(question):
     return " ".join(question.casefold().replace("ё", "е").strip(" ?.!").split())
 
 
+CERTIFICATE_OVERVIEW = re.compile(
+    r"(?:(?:перечисли(?:те)? (?:виды )?|список (?:видов )?)справок|"
+    r"какие (?:(?:виды|типы) справок|справки)"
+    r"(?: (?:можно|могу|может студент) (?:получить|заказать|оформить|взять)"
+    r"| (?:выдает|дает) (?:мгту|центр единого окна))?)"
+    r"(?: (?:студенту|в мгту|в университете|в центре единого окна))?"
+)
+CERTIFICATE_RECORDS = (
+    ("2_3_001", "Справка об обучении (с места учёбы)", "FAQ МГТУ"),
+    ("2_3_002", "Справка о доходах", "FAQ МГТУ"),
+    ("2_3_004", "Справка-вызов на сессию", "Порядок аттестации МГТУ"),
+    ("2_3_005", "Справка о периоде обучения (например, для перевода)", "Порядок перевода МГТУ"),
+)
+
+
+def certificate_overview(question, chunks):
+    q = re.sub(r"^подскажите[, ]+", "", _question_text(question))
+    if not CERTIFICATE_OVERVIEW.fullmatch(q):
+        return None
+    records = {c.get("chunk_id"): c for c in chunks if c.get("section") == "2.3" and c.get("source")}
+    labels = []
+    sources = {}
+    for cid, label, title in CERTIFICATE_RECORDS:
+        if cid not in records:
+            continue
+        link = records[cid]["source"]
+        labels.append(label)
+        sources.setdefault(link, {"title": title, "source": link, "chunk_id": cid})
+    if not labels:
+        return None
+    text = "В базе МГТУ описаны такие справки:\n" + "\n".join(f"• {label}" for label in labels)
+    if {"2_3_001", "2_3_002"} <= records.keys():
+        text += ("\n\nСправки об обучении и о доходах можно заказать через сервис единого окна "
+                 "на Образовательном портале или лично в Центре единого окна.")
+    return {"answer": text, "raw_answer": text, "status": "answered",
+            "sources": list(sources.values()), "source_limit": 3}
+
+
 def schedule_fact(question, chunks):
     query = _question_text(normalize_short_query(question))
     exams = re.fullmatch(EXAM_SCHEDULE_QUESTION, query)
