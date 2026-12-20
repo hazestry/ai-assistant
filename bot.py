@@ -6,6 +6,7 @@ from collections import OrderedDict
 from contextvars import ContextVar
 from logging.handlers import RotatingFileHandler
 from pathlib import Path
+from random import choice
 from uuid import uuid4
 
 from academic_catalog import answer_academic_catalog, answer_dormitory_catalog, build_academic_catalog
@@ -25,6 +26,29 @@ request_id = ContextVar("vk_request_id", default=None)
 WELCOME = ("Привет! Я 404 — справочный ассистент МГТУ им. Г. И. Носова. "
            "Задайте вопрос об университете.")
 UNAVAILABLE = "Сервис временно недоступен. Попробуйте позже."
+
+THANKS_REPLIES = (
+    "Пожалуйста! Одним квестом меньше 😌",
+    "Не за что! Если что, я тут.",
+    "На здоровье! Удачи с учёбой ✨",
+    "Всегда пожалуйста 😊",
+)
+THANKS_ONLY = re.compile(
+    r"(?:"
+    r"(?:(?:большое|огромное)\s+)?спасибо"
+    r"(?:\s+(?:большое|огромное|тебе|вам|за\s+(?:помощь|ответ|подсказку)))?"
+    r"|пасиб(?:о|ки)?|спс|благодарю(?:\s+(?:тебя|вас|за помощь|за ответ))?"
+    r"|(?:понял[аи]?|ясно|понятно|окей|ок|супер|класс)[,! .]+спасибо"
+    r")"
+    r"(?:[\s!.,:;()~❤♥️🙂😊😌🙏👍🫶🙌☺✨]*)",
+    re.IGNORECASE,
+)
+
+
+def thanks_reply(text):
+    if THANKS_ONLY.fullmatch((text or "").strip()):
+        return choice(THANKS_REPLIES)
+
 
 STIPEND_CALCULATOR = ("Рассчитать стипендию", "http://profcom.magtu.ru/stipend_calculator/")
 STIPEND_TOPIC = re.compile(r"\b(?:стипенди[а-яё]*|стип(?:а|у|е|ы|ой|ух[а-яё]*)|гас|гсс|пгас|пгсс)\b", re.I)
@@ -213,9 +237,10 @@ def process_vk_message(message, answerer, send, delivered, *, dialogue=None):
         dialogue_key = (message["peer_id"], message.get("from_id") or message["peer_id"])
         clarification = None
         pending = None
-        if dialogue is not None:
+        social_reply = thanks_reply(question)
+        if dialogue is not None and social_reply is None:
             question, clarification, pending = dialogue.resolve(dialogue_key, question)
-        reply = clarification or handle_message(question, answerer, include_buttons=True)
+        reply = social_reply or clarification or handle_message(question, answerer, include_buttons=True)
         keyboard = reply.keyboard if isinstance(reply, VkSourceReply) else None
         answer = reply.text if isinstance(reply, VkSourceReply) else reply
         parts = split_vk_message(answer)
@@ -242,7 +267,7 @@ def process_vk_message(message, answerer, send, delivered, *, dialogue=None):
                                extra={"stage": "keyboard_fallback", "incoming_id": incoming_id})
                 for fallback in split_vk_message(part + reply.source_footer):
                     send_part(fallback)
-        if dialogue is not None:
+        if dialogue is not None and social_reply is None:
             dialogue.remember(dialogue_key, pending)
         if incoming_id:
             delivered[key] = True
@@ -260,6 +285,8 @@ def handle_message(text, answerer, *, include_buttons=False):
     question = (text or "").strip()
     if not question or question.lower() in {"/start", "начать", "привет", "/help"}:
         return WELCOME
+    if reply := thanks_reply(question):
+        return reply
     try:
         answer = answerer(question)
         if isinstance(answer, VkSourceReply):
