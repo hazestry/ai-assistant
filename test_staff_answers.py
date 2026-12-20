@@ -21,6 +21,8 @@ class StaffAnswersTests(unittest.TestCase):
                 patch("generation.generate_answer", side_effect=AssertionError("LLM shouldn't run")):
             answerer = make_answerer(source_buttons=True)
             cases = (
+                ("кто ректор", "Терентьев Дмитрий Вячеславович", "1_2_3_001"),
+                ("Кто является ректором МГТУ им. Г. И. Носова?", "Терентьев Дмитрий Вячеславович", "1_2_3_001"),
                 ("Кто такая Ольга Евгеньевна Масленникова?", "Масленникова Ольга Евгеньевна — доцент кафедры БИиИТ", "1_2_5_013"),
                 ("масленникова о. е.", "Ольга Евгеньевна", "1_2_5_013"),
                 ("кто такой рубан", "Рубан Константин Алексеевич — проректор по цифровизации", "1_2_3_006"),
@@ -34,6 +36,18 @@ class StaffAnswersTests(unittest.TestCase):
                     self.assertNotIn("Василина", rendered.text)
                     buttons = json.loads(rendered.keyboard)["buttons"]
                     self.assertEqual([button["action"]["link"] for row in buttons for button in row], [CARDS[cid]["source"]])
+
+    def test_exact_course_returns_all_matching_cards_without_picking_a_group(self):
+        directory = build_staff_directory(CHUNKS)
+        query = "Кто из преподавателей МГТУ ведёт дисциплину «Технологии искусственного интеллекта»?"
+        result = answer_staff_identity(query, directory)
+        self.assertEqual(result["status"], "answered")
+        for name in ("Карманова", "Титов", "Акманова", "Сапрыкина"):
+            self.assertIn(name, result["answer"])
+        self.assertEqual(len(result["sources"]), 2)
+        group = answer_staff_identity("Кто преподаёт ТИИ у моей группы?", directory)
+        self.assertIn("сверить с расписанием", group["answer"])
+        self.assertIsNone(answer_staff_identity("Кто преподаёт несуществующую дисциплину?", directory))
 
     def test_does_not_guess_when_surname_ambiguous_or_full_name_conflicts(self):
         c = dict(CARDS["1_2_5_013"], text="Масленникова Лариса Петровна\nДоцент кафедры.")
@@ -50,6 +64,7 @@ class StaffAnswersTests(unittest.TestCase):
         directory = build_staff_directory(CHUNKS)
         self.assertIsNone(answer_staff_identity("Как связаться с Ольгой Евгеньевной Масленниковой?", directory))
         self.assertIsNone(answer_staff_identity("Кто директор студгородка?", directory))
+        self.assertIsNone(answer_staff_identity("Кто президент МГТУ?", directory))
 
 
 if __name__ == "__main__":

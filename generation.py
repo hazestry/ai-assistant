@@ -1104,7 +1104,8 @@ def format_sources(sources):
 
 STATUS_LINE = re.compile(
     r"(?im)^[ \t]*(?:<status>[ \t]*|(?:status|статус)[ \t]*:[ \t]*)?"
-    r"(answered|insufficient_context|out_of_scope|clarification)[ \t]*(?:</status>)?[ \t]*$"
+    r"(answered|insufficient_context|out_of_scope|clarification)[ \t]*"
+    r"(?:</status>)?(?:[ \t]*\([^()\r\n]*\))?[ \t]*$"
 )
 EVIDENCE_LINE = re.compile(
     r"(?im)^[ \t]*(?:[^<>\r\n]{1,100}:[ \t]*)?"

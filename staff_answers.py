@@ -30,9 +30,54 @@ def _result(answer, status, sources=()):
 
 def answer_staff_identity(question, directory):
     q = PERSON_PREFIX.sub("", question.strip(), count=1).strip(" .?!")
+    tokens = words(q)
+    if PERSON_PREFIX.match(question.strip()) and re.fullmatch(
+        r"(?:является )?ректор(?:ом)?(?: мгту)?(?: им(?:ени)? г и носова| носова)?",
+        " ".join(tokens),
+    ):
+        rectors = [
+            (name, row)
+            for cards in directory.values()
+            for name, body, row in cards.values()
+            if row["section"] == "1.2.3" and re.match(r"^ректор мгту\b", body, re.I)
+        ]
+        if len(rectors) == 1:
+            name, row = rectors[0]
+            return _result(f"Ректор МГТУ им. Г. И. Носова — {name}.", "answered", [{
+                "title": "Ректор МГТУ", "source": row["source"], "chunk_id": row["chunk_id"],
+            }])
+        return _result("В справочнике нет однозначно подтверждённых сведений о ректоре.", "insufficient_context")
+
+    course_request = re.fullmatch(
+        r"кто(?: из преподавателей)?(?: мгту)? (?:ведет|преподает)(?: дисциплину| курс)? (.+)",
+        " ".join(words(question)),
+    )
+    if course_request:
+        requested = course_request[1]
+        # A group cannot be inferred from a faculty member’s general course list.
+        split = re.split(r" (?:у|для|в) (?:нашей |моей )?групп[ыае](?: |$)", requested, maxsplit=1)
+        course = re.sub(r" (?:в )?мгту(?: им г и носова)?$", "", split[0])
+        if course in {"тии", "технологии искуствееного интеллекта"}:
+            course = "технологии искусственного интеллекта"
+        lecturers = []
+        sources = {}
+        for cards in directory.values():
+            for name, body, row in cards.values():
+                disciplines = re.search(r"Примеры дисциплин:\s*(.+)", body)
+                if disciplines and any(" ".join(words(item)) == course for item in disciplines[1].split(";")):
+                    lecturers.append(name)
+                    sources.setdefault(row["source"], {
+                        "title": "Сведения о преподавателях МГТУ",
+                        "source": row["source"], "chunk_id": row["chunk_id"],
+                    })
+        if lecturers:
+            text = "В справочнике эту дисциплину ведут: " + "; ".join(sorted(set(lecturers))) + "."
+            if len(split) > 1:
+                text = "Кто ведёт дисциплину именно у вашей группы, нужно сверить с расписанием. " + text
+            return _result(text, "answered", sources.values())
+
     if not re.fullmatch(r"[а-яё .-]+", q, re.IGNORECASE):
         return None
-    tokens = words(q)
     if len(tokens) not in (1, 3):
         return None
     surnames = set(tokens) & directory.keys()

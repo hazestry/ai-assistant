@@ -57,6 +57,13 @@ class RefusalSourcesTests(unittest.TestCase):
         self.assertIn("нет достаточной информации", format_source_reply(result))
         self.assertNotIn("<evidence>", format_source_reply(result))
 
+    def test_status_with_parenthesized_note_is_not_printed(self):
+        with patch("generation.generate_text", return_value="Insufficient_context (нет сведений о ректоре)"):
+            result = generate_answer("пример запроса", [CHUNK])
+        self.assertEqual(result["status"], "insufficient_context")
+        self.assertFalse(result["sources"])
+        self.assertNotIn("Insufficient_context", format_generation_result(result))
+
     def test_explicit_refusal_or_clarification_discards_forged_evidence(self):
         for status in ("out_of_scope", "insufficient_context", "clarification"):
             with self.subTest(status=status):
