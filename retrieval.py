@@ -28,7 +28,7 @@ def initialize_retrieval():
 
 
 # Поиск наиболее релевантных чанков
-def search(query, model, index, chunks, top_k=5):
+def search(query, model, index, chunks, top_k=5, *, query_vector=None):
 
     # Проверяем корректность запроса
     if not query.strip():
@@ -37,11 +37,8 @@ def search(query, model, index, chunks, top_k=5):
     if top_k < 1:
         raise ValueError("Количество результатов должно быть больше нуля")
 
-    # Нормализуем сокращения и разговорные выражения
-    normalized_query = normalize_query(query)
-
-    # Преобразуем обработанный запрос в вектор
-    query_vector = create_embeddings(model, [normalized_query])
+    if query_vector is None:
+        query_vector = create_embeddings(model, [normalize_query(query)])
 
     # Ограничиваем количество результатов
     top_k = min(top_k, index.ntotal)

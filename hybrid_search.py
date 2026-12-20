@@ -6,6 +6,7 @@ from embeddings import create_embeddings
 from query_processing import PAYMENT_DELAY_PATTERN, normalize_query
 from room_notation import requested_room_suffix, room_suffix_meaning
 from fact_answers import DIRECTORY_ENTITIES
+from dialogue import dormitory_price_request
 
 
 # Константа метода объединения результатов RRF
@@ -119,6 +120,9 @@ DIRECTOR_TITLE = r"\bдиректор(?:а|у|е|ом)?\b"
 DIRECTOR_CARD = r"(?m)^[ \t]*(?:директор\s*:|директор\s+(?:студгород\w*|студенческ\w*\s+городка)\s*$)"
 DIRECTORY_CONTACT = r"\b(?:телефон|адрес|ауд|каб|график|режим)\b|(?:e-mail|@|\+7\s*\()"
 DIRECTORY_HOURS = r"\b(?:график|режим)\s+(?:работы|приема)\b|\b\d{1,2}[:.]\d{2}\s*[-–]\s*\d{1,2}[:.]\d{2}"
+DORM_NUMBER = re.compile(r"\b(?:общежити|общаг)\w*\s*(?:№\s*|номер\s+)?(\d+)\b")
+DORM_CAPACITY = r"\b(?:сколько|количество|число)\s+(?:всего\s+)?мест\b"
+GAS_LEVEL = r"\b(во|спо)\b"
 
 
 # Определяем отдельные типы запросов, требующие уточнения выдачи
@@ -166,6 +170,31 @@ def detect_special_intent(query):
     if schedule_query:
         return "class_schedule"
 
+    if DORM_NUMBER.search(text) and not re.search(r"\b(?:телефон\w*|позвон\w*|паспортист\w*)\b", text):
+        if re.search(r"\bкомендант\w*\b", text):
+            return "dorm_commandant"
+        if re.search(DORM_CAPACITY, text) and not re.search(r"\b(?:свободн\w*|остал\w*)\b", text):
+            return "dorm_capacity"
+
+    if "общежити" in text and re.search(r"\b(?:первоочеред\w*|внеочеред\w*)\b", text):
+        return "priority_dormitory"
+
+    dorm_price = dormitory_price_request(query)
+    if dorm_price:
+        _, dorm_kind = dorm_price
+        if dorm_kind == "ordinary" or (dorm_kind is None and re.search(r"\b(?:гсс|абитуриент\w*)\b", text)):
+            return "ordinary_dormitory"
+        if dorm_kind is None and not re.search(r"\bльгот\w*\b", text):
+            return "dormitory_tariffs"
+
+    if (
+        re.search(GAS_LEVEL, text)
+        and re.search(r"\bакадемическ\w*\s+стипенди\w*\b", text)
+        and re.search(r"\b(?:сесси\w*|отличн\w*|надбавк\w*|оценк\w*|пятерк\w*)\b", text)
+        and not re.search(r"\b(?:социальн\w*|гсс|задерж\w*|перечисл\w*|дат\w*)\b", text)
+    ):
+        return "academic_stipend_award"
+
     # Пользователь спрашивает о стоимости проживания и явно
     # исключает «Дом студента» из подходящих вариантов.
     excludes_student_house = bool(re.search(
@@ -199,13 +228,40 @@ def rerank_special_results(intent, results, query=''):
             reverse=True,
         )
 
+    normalized = normalize_query(query).casefold()
+    dorm = DORM_NUMBER.search(normalized)
+    level = re.search(GAS_LEVEL, normalized)
     for chunk in results:
 
         text = chunk["text"].lower().replace("ё", "е")
         title = chunk.get("title", "").lower()
         score = chunk["rrf_score"]
 
-        if intent in PRACTICE_OFFICE_PATTERNS:
+        if intent in {"dorm_commandant", "dorm_capacity"} and dorm:
+            heading = text.partition("\n")[0]
+            number = DORM_NUMBER.search(heading)
+            detail = r"(?m)^комендант:" if intent == "dorm_commandant" else r"(?m)^количество мест для проживания\b"
+            if number and int(number[1]) == int(dorm[1]) and re.search(detail, text):
+                score += 0.060
+
+        elif intent == "priority_dormitory":
+            if "порядок предоставления общежитий" in text.partition("\n")[0] and re.search(
+                r"первоочеред\w*|внеочеред\w*", text,
+            ):
+                score += 0.060
+
+        elif intent == "dormitory_tariffs":
+            heading = text.partition("\n")[0]
+            if "стоимость проживания в общежитиях" in heading:
+                score += 0.065
+            elif "стоимость дополнительных услуг" in heading and re.search(STUDENT_HOUSE_PATTERN, heading):
+                score += 0.045
+
+        elif intent == "academic_stipend_award" and level:
+            if text.startswith("размер гас") and re.search(rf"(?m)^уровень:\s*{level[1]}\b", text):
+                score += 0.032
+
+        elif intent in PRACTICE_OFFICE_PATTERNS:
             office = PRACTICE_OFFICE_PATTERNS[intent]
             other_office = next(pattern for key, pattern in PRACTICE_OFFICE_PATTERNS.items()
                                 if key != intent)
@@ -224,6 +280,8 @@ def rerank_special_results(intent, results, query=''):
                 score += 0.060
                 if re.search(DIRECTORY_CONTACT, text):
                     score += 0.010
+                if intent == "library_director" and re.search(DIRECTORY_HOURS, text):
+                    score += 0.008
                 if re.search(r"\b(?:график\w*|режим\w*|час\w*)\b", query.lower()):
                     if re.search(DIRECTORY_HOURS, text):
                         score += 0.020
@@ -576,6 +634,8 @@ def hybrid_search(
         raise ValueError(
             "Количество результатов должно быть больше нуля"
         )
+    if not query.strip():
+        raise ValueError("Введите поисковый запрос")
 
     # Расширяем выдачу только для административных запросов
     # и отдельных справочных намерений.
@@ -586,13 +646,15 @@ def hybrid_search(
     else:
         candidates = max(CANDIDATES, top_k)
 
+    query_vector = create_embeddings(model, [normalize_query(query)])
     # Получаем результаты семантического поиска
     semantic_results = search(
         query,
         model,
         index,
         chunks,
-        top_k=candidates
+        top_k=candidates,
+        query_vector=query_vector,
     )
 
     # Получаем результаты лексического поиска
@@ -660,13 +722,6 @@ def hybrid_search(
     # Рассчитываем недостающие семантические оценки
     if missing_scores:
 
-        # Получаем вектор нормализованного запроса
-        normalized_query = normalize_query(query)
-
-        query_vector = create_embeddings(
-            model, [normalized_query]
-        )[0]
-
         # Создаем соответствие между ID чанка
         # и его позицией в индексе FAISS
         chunk_positions = {
@@ -685,7 +740,7 @@ def hybrid_search(
             # Вычисляем косинусное сходство
             # для нормализованных векторов
             result["score"] = float(
-                query_vector @ chunk_vector
+                query_vector[0] @ chunk_vector
             )
 
     # Возвращаем итоговые результаты гибридного поиска

@@ -1,6 +1,9 @@
 import unittest
+from unittest.mock import Mock, patch
 
-from hybrid_search import detect_special_intent, rerank_results
+import numpy as np
+
+from hybrid_search import detect_special_intent, hybrid_search, rerank_results
 
 
 class DirectorySearchTests(unittest.TestCase):
@@ -40,6 +43,36 @@ class DirectorySearchTests(unittest.TestCase):
         ):
             with self.subTest(query=query):
                 self.assertIsNone(detect_special_intent(query))
+
+    def test_dorm_details_match_both_number_and_requested_field(self):
+        house = {"text": "Общежитие № 6 «Дом студента»\nКоличество мест для проживания – 263.", "rrf_score": 0.015}
+        tariff = {"text": "Общежитие № 6 «Дом студента» — тарифы\n3 места, 1 комната.", "rrf_score": 0.030}
+        wrong = {"text": "Общежитие № 3\nКоличество мест для проживания – 347.", "rrf_score": 0.031}
+        self.assertIs(rerank_results("Сколько всего мест в общежитии 6?", [wrong, tariff, house])[0], house)
+        self.assertIsNone(detect_special_intent("Сколько свободных мест в общежитии 6 сейчас?"))
+        self.assertEqual(detect_special_intent("Кто комендант общаги № 10?"), "dorm_commandant")
+
+    def test_ordinary_dormitory_rates_exclude_student_house(self):
+        regular = {
+            "text": "Стоимость проживания в общежитиях:\nДля студентов очной формы обучения – 1500 руб.",
+            "rrf_score": 0.015,
+        }
+        house = {"text": "Дом студента\nТариф: 4100 руб.", "rrf_score": 0.032}
+        self.assertIs(rerank_results("Какой тариф у очников в обычном общежитии?", [house, regular])[0], regular)
+
+    def test_hybrid_search_reuses_query_vector_for_bm25_only_matches(self):
+        vector = np.array([[1.0, 0.0]], dtype=np.float32)
+        chunks = [{"chunk_id": "semantic", "text": "Один"}, {"chunk_id": "lexical", "text": "Два"}]
+        index = Mock(ntotal=2)
+        index.search.return_value = np.array([[1.0]]), np.array([[0]])
+        index.reconstruct.return_value = np.array([0.8, 0.6])
+        with patch("hybrid_search.create_embeddings", return_value=vector) as embed, patch(
+            "hybrid_search.lexical_search", return_value=[dict(chunks[1], bm25_score=2.0)],
+        ):
+            result = hybrid_search("пример", Mock(), index, chunks, Mock(), top_k=2)
+        embed.assert_called_once()
+        self.assertIs(index.search.call_args.args[0], vector)
+        self.assertAlmostEqual(result[1]["score"], 0.8)
 
 
 if __name__ == "__main__":
